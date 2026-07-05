@@ -3,9 +3,9 @@
 import { useRef } from "react";
 import dynamic from "next/dynamic";
 import { motion, useScroll, useTransform, useMotionValueEvent } from "motion/react";
-import Link from "next/link";
 import { EASE } from "@/lib/motion";
 import { SITE } from "@/lib/content";
+import MagneticButton from "@/components/cinematic/MagneticButton";
 
 // Smooth WebGL hero object — client-only (Three.js has no server render).
 const HeroScene = dynamic(() => import("@/components/home/HeroScene"), { ssr: false });
@@ -73,20 +73,12 @@ export default function Hero({ introDone }: { introDone: boolean }) {
             transition={{ duration: 1, ease: EASE.film, delay: 0.72 }}
             className="mt-10 flex flex-wrap items-center gap-3"
           >
-            <Link
-              href="/join?role=actor"
-              data-cursor
-              className="rounded-[var(--radius)] bg-ink px-7 py-3.5 text-[0.9rem] font-medium text-paper transition-colors duration-500 hover:bg-signal"
-            >
+            <MagneticButton href="/join?role=actor" variant="solid" framed className="px-7 py-3.5">
               Join as an Actor
-            </Link>
-            <Link
-              href="/for-casting-directors"
-              data-cursor
-              className="rounded-[var(--radius)] border border-ink/20 px-7 py-3.5 text-[0.9rem] font-medium text-ink transition-colors duration-500 hover:border-ink hover:bg-ink hover:text-paper"
-            >
+            </MagneticButton>
+            <MagneticButton href="/for-casting-directors" variant="outline" framed className="px-7 py-3.5">
               I&rsquo;m Casting
-            </Link>
+            </MagneticButton>
           </motion.div>
         </div>
       </motion.div>

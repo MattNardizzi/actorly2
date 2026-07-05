@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import FilmGrain from "@/components/cinematic/FilmGrain";
+import FilmHUD from "@/components/cinematic/FilmHUD";
 import Cursor from "@/components/cinematic/Cursor";
 import Nav from "@/components/layout/Nav";
 import Footer from "@/components/layout/Footer";
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <main className="relative">{children}</main>
           <Footer />
         </SmoothScroll>
+        <FilmHUD />
         <FilmGrain />
         <Cursor />
       </body>

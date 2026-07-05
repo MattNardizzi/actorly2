@@ -30,6 +30,11 @@ export default function CameraIntro({ onDone }: { onDone: () => void }) {
     } catch {}
     setGone(true);
     onDoneRef.current();
+    // Hand the frame off to the persistent HUD so its timecode picks up exactly
+    // where the intro's 0000-counter left off (see components/cinematic/FilmHUD).
+    try {
+      window.dispatchEvent(new CustomEvent("actorly:introdone"));
+    } catch {}
   }, []);
 
   const skipRef = useRef<() => void>(() => {});

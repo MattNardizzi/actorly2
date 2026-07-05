@@ -5,10 +5,14 @@ import Link from "next/link";
 import CameraIntro from "@/components/cinematic/CameraIntro";
 import Hero from "@/components/home/Hero";
 import HeroCamera from "@/components/home/HeroCamera";
+import MegaTitleCard from "@/components/home/MegaTitleCard";
 import Marquee from "@/components/cinematic/Marquee";
 import FilmStripBand from "@/components/cinematic/FilmStripBand";
 import PortraitFrame from "@/components/cinematic/PortraitFrame";
 import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
+import SlateLabel from "@/components/cinematic/SlateLabel";
+import MagneticButton from "@/components/cinematic/MagneticButton";
+import ClosingTitle from "@/components/cinematic/ClosingTitle";
 import { CASTING_ROSTER } from "@/lib/content";
 import {
   JOB_CATEGORIES,
@@ -43,7 +47,7 @@ export default function Home() {
       {/* — Manifesto — */}
       <section className="shell py-28 md:py-40">
         <Reveal>
-          <p className="label">01 — The Register</p>
+          <SlateLabel index={1}>The Register</SlateLabel>
         </Reveal>
         <div className="mt-8 grid gap-10 lg:grid-cols-12">
           <h2 className="font-display text-h2 leading-[1] tracking-tight lg:col-span-8">
@@ -67,6 +71,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* — The Mega Cut: the iris opens onto one colossal word — */}
+      <MegaTitleCard word="SEEN." />
+
       {/* — The Register: a contact sheet of real faces — */}
       <section className="shell pb-8 md:pb-16">
         <div className="flex flex-wrap items-end justify-between gap-6">
@@ -87,7 +94,7 @@ export default function Home() {
             </Link>
           </Reveal>
         </div>
-        <RevealStagger className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" stagger={0.05}>
+        <RevealStagger className="rv-claw mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" stagger={0.055}>
           {CASTING_ROSTER.map((c, i) => (
             <div key={c.name}>
               <PortraitFrame name={c.name} role={c.role} age={c.age} tc={c.tc} seed={i + 1} index={i} />
@@ -115,12 +122,12 @@ export default function Home() {
               </p>
             </Reveal>
             <Reveal delay={0.15} className="mt-10 flex flex-wrap gap-3">
-              <Link href="/join?role=actor" data-cursor className="rounded-[var(--radius)] bg-ink px-7 py-3.5 text-[0.9rem] font-medium text-paper transition-colors duration-500 hover:bg-signal">
+              <MagneticButton href="/join?role=actor" variant="solid" framed className="px-7 py-3.5">
                 Join the register
-              </Link>
-              <Link href="/instacast" data-cursor className="rounded-[var(--radius)] border border-ink/20 px-7 py-3.5 text-[0.9rem] font-medium text-ink transition-colors duration-500 hover:border-ink hover:bg-ink hover:text-paper">
+              </MagneticButton>
+              <MagneticButton href="/instacast" variant="outline" framed className="px-7 py-3.5">
                 See Instacast
-              </Link>
+              </MagneticButton>
             </Reveal>
           </div>
           <Reveal delay={0.1} className="flex items-center justify-center">
@@ -157,7 +164,9 @@ export default function Home() {
         <div className="shell grid gap-12 py-28 md:py-40 lg:grid-cols-2 lg:items-center">
           <div>
             <Reveal>
-              <p className="label !text-paper/50">04 — {INSTACAST.name}</p>
+              <SlateLabel index={4} className="!text-paper/50">
+                {INSTACAST.name}
+              </SlateLabel>
             </Reveal>
             <Reveal delay={0.05}>
               <h2 className="mt-6 font-display text-h2 leading-[1] tracking-tight">
@@ -170,14 +179,16 @@ export default function Home() {
                 dashboard — attached to the exact role. No dropboxes. No chase.
               </p>
             </Reveal>
-            <Reveal delay={0.15}>
-              <Link
+            <Reveal delay={0.15} className="mt-10">
+              <MagneticButton
                 href="/instacast"
-                data-cursor
-                className="mt-10 inline-flex rounded-[var(--radius)] bg-paper px-7 py-3.5 text-[0.9rem] font-medium text-ink transition-colors duration-500 hover:bg-signal hover:text-paper"
+                variant="solid"
+                framed
+                frameTone="paper"
+                className="bg-paper px-7 py-3.5 text-ink hover:bg-signal hover:text-paper"
               >
                 How Instacast works
-              </Link>
+              </MagneticButton>
             </Reveal>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -193,7 +204,7 @@ export default function Home() {
       {/* — Searchable by (cosmos-style grid) — */}
       <section className="shell py-28 md:py-40">
         <Reveal>
-          <p className="label">05 — Searchable by</p>
+          <SlateLabel index={5}>Searchable by</SlateLabel>
         </Reveal>
         <Reveal delay={0.05}>
           <h2 className="mt-6 max-w-[18ch] font-display text-h2 leading-[1] tracking-tight">
@@ -228,7 +239,7 @@ export default function Home() {
       {/* — Testimonials — */}
       <section className="shell py-28 md:py-40">
         <Reveal>
-          <p className="label">06 — From the set</p>
+          <SlateLabel index={6}>From the set</SlateLabel>
         </Reveal>
         <div className="mt-12 grid gap-x-8 gap-y-14 md:grid-cols-3">
           {TESTIMONIALS.map((t, i) => (
@@ -237,14 +248,19 @@ export default function Home() {
                 <blockquote className="font-display text-[clamp(1.3rem,2vw,1.7rem)] leading-snug tracking-tight text-ink">
                   &ldquo;{t.quote}&rdquo;
                 </blockquote>
-                <figcaption className="mt-6 border-t border-line pt-4">
-                  <div className="text-[0.95rem] font-medium">{t.name}</div>
-                  <div className="label mt-1">{t.role}</div>
+                {/* a film credit: role slated left, name set right, leader-dotted */}
+                <figcaption className="mt-6 flex items-baseline gap-3 border-t border-line pt-4">
+                  <span className="label shrink-0">{t.role}</span>
+                  <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-line" />
+                  <span className="shrink-0 font-display text-[1.05rem] tracking-tight text-ink">{t.name}</span>
                 </figcaption>
               </figure>
             </Reveal>
           ))}
         </div>
+
+        {/* — The reel finishes: a title card develops in, and the lens winks — */}
+        <ClosingTitle kicker="Roll Credits" lines={["Actorly", "Now Casting · Ireland"]} />
       </section>
     </>
   );
@@ -275,7 +291,7 @@ function AudiencePanel({
     <div className="shell grid gap-12 py-24 md:py-32 lg:grid-cols-2 lg:items-start">
       <div className={flip ? "lg:order-2" : ""}>
         <Reveal>
-          <p className="label">{index} — {kicker}</p>
+          <SlateLabel index={Number(index)}>{kicker}</SlateLabel>
         </Reveal>
         <Reveal delay={0.05}>
           <h2 className="mt-6 max-w-[14ch] font-display text-h2 leading-[1] tracking-tight">{title}</h2>

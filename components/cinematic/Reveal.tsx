@@ -14,7 +14,7 @@ import { useRef, useEffect, createElement, type ReactNode } from "react";
 type Lenisish = { on?: (e: string, cb: () => void) => void; off?: (e: string, cb: () => void) => void };
 
 /** Watch `el`; when it scrolls into view, call `reveal()` once. Returns teardown. */
-function armReveal(el: HTMLElement, threshold: number, reveal: () => void) {
+export function armReveal(el: HTMLElement, threshold: number, reveal: () => void) {
   let done = false;
   const inView = () => {
     const r = el.getBoundingClientRect();

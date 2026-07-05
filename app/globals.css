@@ -194,6 +194,58 @@ html { scrollbar-width: none; }
   to { filter: blur(0); opacity: 1; }
 }
 
+/* — The persistent film-HUD: the REC dot that proves the camera is still rolling — */
+@keyframes rec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.hud-rec { animation: rec-pulse 1.4s ease-in-out infinite; }
+
+/* — The slate clapper: a hairline that snaps down to cue a headline — */
+.slate-clap {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.14s var(--ease-shutter);
+}
+.slate-clap.slate-clap-in { transform: scaleX(1); }
+
+/* — The iris wink: the intro's lens flood, reprised in miniature at the credits — */
+@keyframes iris-wink {
+  0% { transform: scale(0); opacity: 0; }
+  45% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0); opacity: 0; }
+}
+.wink { transform: scale(0); opacity: 0; }
+.wink.wink-run { animation: iris-wink 1.1s var(--ease-shutter) forwards; }
+
+/* — The claw pull: the contact sheet seats each frame like film in the gate —
+   a sharper, shutter-eased pull + photographic develop, layered onto RevealStagger. */
+.rv-stagger.rv-claw > * {
+  opacity: 0;
+  transform: translateY(18px) scale(1.05);
+  filter: blur(10px);
+  transition: opacity 0.62s var(--ease-shutter), transform 0.62s var(--ease-shutter), filter 0.7s var(--ease-film);
+}
+.rv-stagger.rv-claw.rv-in > * {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+}
+
+/* — A single line that "develops" onto the emulsion (blur→sharp), JS-triggered — */
+.develop-line {
+  filter: blur(14px);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: filter 1.1s var(--ease-film), opacity 1.1s var(--ease-film), transform 1.1s var(--ease-film);
+  transition-delay: var(--dev-delay, 0s);
+  will-change: filter, opacity, transform;
+}
+.develop-line.develop-in { filter: blur(0); opacity: 1; transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .slate-clap, .develop-line, .rv-stagger.rv-claw > * { transition: none !important; transform: none !important; opacity: 1 !important; filter: none !important; }
+  .hud-rec { animation: none !important; opacity: 1 !important; }
+  .wink { display: none !important; }
+}
+
 /* — prefers-reduced-motion: honor it everywhere — */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
