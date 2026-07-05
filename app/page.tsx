@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import CameraIntro from "@/components/cinematic/CameraIntro";
@@ -20,10 +20,17 @@ import {
 
 export default function Home() {
   const [introDone, setIntroDone] = useState(false);
+  const handleIntroDone = useCallback(() => setIntroDone(true), []);
+
+  // Safety net: reveal the hero even if the intro never signals completion.
+  useEffect(() => {
+    const t = setTimeout(() => setIntroDone(true), 5500);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
     <>
-      <CameraIntro onDone={() => setIntroDone(true)} />
+      <CameraIntro onDone={handleIntroDone} />
       <Hero introDone={introDone} />
 
       {/* — Ticker: the eleven formats — */}

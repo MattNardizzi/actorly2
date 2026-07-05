@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "actorly2",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-lc", "cd /Users/matthewnardizzi/dev/actorly2 && npm run dev -- -p 3200"],
+      "port": 3200
+    }
+  ]
+}
