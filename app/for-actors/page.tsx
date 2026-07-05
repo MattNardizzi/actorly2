@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
 import Marquee from "@/components/cinematic/Marquee";
 import MagneticButton from "@/components/cinematic/MagneticButton";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
+import Reel from "@/components/cinematic/Reel";
 import { EASE, inView } from "@/lib/motion";
 import {
   ACTOR_STEPS,
@@ -13,6 +16,7 @@ import {
   APPROVAL_STEPS,
   JOB_CATEGORIES,
   INSTACAST,
+  CASTING_ROSTER,
 } from "@/lib/content";
 
 export default function ForActorsPage() {
@@ -36,6 +40,80 @@ export default function ForActorsPage() {
       <div className="border-y border-line py-5 font-display text-[clamp(1.1rem,2.2vw,1.8rem)] text-ink/80">
         <Marquee items={[...JOB_CATEGORIES]} speed={52} />
       </div>
+
+      {/* ── Hero: your entry, previewed — profile-card mock ─────── */}
+      <section className="shell py-20 md:py-28">
+        <Reveal>
+          <p className="label">Your entry, previewed</p>
+        </Reveal>
+        <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+          {/* Large portrait — the headshot / title card */}
+          <div className="mx-auto w-full max-w-[300px] lg:col-span-4 lg:mx-0">
+            <Reveal>
+              <PortraitFrame
+                name="A. Brennan"
+                role="Lead · Screen"
+                age="20s"
+                tc="00:14:22"
+                seed={7}
+                index={0}
+              />
+            </Reveal>
+          </div>
+
+          {/* Faux register entry beside it */}
+          <div className="lg:col-span-8">
+            <Reveal>
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 border-b border-line pb-5">
+                <h2 className="font-display text-[clamp(1.8rem,3.6vw,2.9rem)] leading-none tracking-tight text-ink">
+                  Aoife Brennan
+                </h2>
+                <span className="font-mono text-[0.7rem] uppercase tracking-[0.2em] text-signal">
+                  ● On the register
+                </span>
+                <span className="ml-auto font-mono text-[0.7rem] tracking-[0.12em] text-mist">
+                  REG-2214
+                </span>
+              </div>
+            </Reveal>
+
+            {/* Reel + résumé + attribute chips */}
+            <Reveal delay={0.08}>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                {ENTRY_CHIPS.map((c) => (
+                  <span
+                    key={c.label}
+                    data-cursor
+                    className="group inline-flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-[0.85rem] text-graphite transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-paper"
+                  >
+                    <span className="font-mono text-[0.6rem] uppercase tracking-[0.16em] text-ash transition-colors group-hover:text-paper/60">
+                      {c.tag}
+                    </span>
+                    {c.label}
+                  </span>
+                ))}
+              </div>
+            </Reveal>
+
+            {/* Two faux clips — reel + voice reel, film-frame styled */}
+            <Reveal delay={0.14}>
+              <div className="mt-8 grid gap-4 sm:grid-cols-2">
+                <ClipFrame kind="Show Reel" length="02:14" seed={3} />
+                <ClipFrame kind="Voice Reel" length="01:38" seed={4} />
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.2}>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-5 font-mono text-[0.7rem] uppercase tracking-[0.14em] text-ash">
+                <span>Dublin · Ireland</span>
+                <span>Accents: RP, Cork, US-GenAm</span>
+                <span>Languages: EN, Gaeilge</span>
+                <span className="ml-auto text-signal">1-click apply</span>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
 
       {/* ── The journey ────────────────────────────────────────── */}
       <section className="shell py-28 md:py-40">
@@ -149,8 +227,42 @@ export default function ForActorsPage() {
               </Reveal>
             </div>
           </div>
+
+          {/* Your gallery — a contact sheet of the same face, staged */}
+          <div className="mt-20 md:mt-28">
+            <div className="flex items-end justify-between gap-4 border-t border-line pt-8">
+              <Reveal>
+                <p className="label">Your gallery</p>
+              </Reveal>
+              <Reveal delay={0.05}>
+                <span className="font-mono text-[0.7rem] uppercase tracking-[0.16em] text-mist">
+                  Contact sheet · 6 frames
+                </span>
+              </Reveal>
+            </div>
+            <RevealStagger
+              className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+              stagger={0.05}
+            >
+              {CASTING_ROSTER.slice(0, 6).map((c, i) => (
+                <div key={c.name}>
+                  <PortraitFrame
+                    name={c.name}
+                    role={c.role}
+                    age={c.age}
+                    tc={c.tc}
+                    seed={i + 2}
+                    index={i}
+                  />
+                </div>
+              ))}
+            </RevealStagger>
+          </div>
         </div>
       </section>
+
+      {/* ── Film-strip divider ─────────────────────────────────── */}
+      <FilmStripBand label="On the Register · Ireland" speed={72} />
 
       {/* ── The approval gate ──────────────────────────────────── */}
       <section className="shell py-28 md:py-40">
@@ -273,14 +385,21 @@ export default function ForActorsPage() {
             </Reveal>
           </div>
           <Reveal delay={0.1}>
-            <Link
-              href="/instacast"
-              data-cursor
-              className="group inline-flex items-center gap-2 whitespace-nowrap text-[0.95rem] font-medium text-ink"
-            >
-              How Instacast works
-              <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-            </Link>
+            <div className="flex flex-col items-start gap-6 md:items-end">
+              {/* Spinning reel accent — the tape rolling */}
+              <div className="relative flex items-center gap-4 text-ink/80" aria-hidden>
+                <Reel size={96} duration={10} stroke="currentColor" className="opacity-70" />
+                <Reel size={64} duration={7} reverse stroke="currentColor" className="opacity-40" />
+              </div>
+              <Link
+                href="/instacast"
+                data-cursor
+                className="group inline-flex items-center gap-2 whitespace-nowrap text-[0.95rem] font-medium text-ink"
+              >
+                How Instacast works
+                <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+              </Link>
+            </div>
           </Reveal>
         </div>
       </section>
@@ -322,6 +441,60 @@ export default function ForActorsPage() {
 }
 
 /* ───────────────────────── local pieces ───────────────────────── */
+
+/** The reel / résumé / attribute chips beside the hero profile card. */
+const ENTRY_CHIPS: { tag: string; label: string }[] = [
+  { tag: "Reel", label: "Show Reel" },
+  { tag: "Voice", label: "Voice Reel" },
+  { tag: "CV", label: "Résumé · 14 credits" },
+  { tag: "Train", label: "Gaiety School" },
+  { tag: "Skill", label: "Stage Combat" },
+  { tag: "Height", label: "5′9″" },
+];
+
+/**
+ * A small self-tape / reel clip frame — a video still with a play glyph,
+ * sprocket edges and a runtime. Pure CSS + SVG, stark white.
+ */
+function ClipFrame({ kind, length, seed }: { kind: string; length: string; seed: number }) {
+  const g0 = 234 - (seed % 4) * 7;
+  const g1 = 208 - (seed % 3) * 10;
+  return (
+    <div className="group overflow-hidden rounded-[var(--radius)] border border-line bg-paper-pure">
+      <div className="relative aspect-video overflow-hidden">
+        <div
+          className="absolute inset-0"
+          style={{ background: `linear-gradient(160deg, rgb(${g0},${g0},${g0 - 4}), rgb(${g1},${g1},${g1 - 6}))` }}
+        />
+        {/* sprocket rails */}
+        <div className="absolute inset-y-0 left-0 flex w-2.5 flex-col items-center justify-around py-1.5">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <span key={i} className="h-1.5 w-1 rounded-[1px] bg-black/12" />
+          ))}
+        </div>
+        <div className="absolute inset-y-0 right-0 flex w-2.5 flex-col items-center justify-around py-1.5">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <span key={i} className="h-1.5 w-1 rounded-[1px] bg-black/12" />
+          ))}
+        </div>
+        {/* play glyph */}
+        <span className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-ink/20 bg-paper/70 backdrop-blur transition-transform duration-500 group-hover:scale-110">
+          <svg viewBox="0 0 24 24" className="h-4 w-4 translate-x-[1px] fill-ink">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </span>
+        {/* runtime badge */}
+        <span className="absolute bottom-2 right-2 rounded-[3px] bg-ink/80 px-1.5 py-0.5 font-mono text-[0.6rem] tracking-[0.1em] text-paper">
+          {length}
+        </span>
+      </div>
+      <div className="flex items-center justify-between border-t border-line px-3 py-2">
+        <span className="font-mono text-[0.6rem] uppercase tracking-[0.16em] text-ash">{kind}</span>
+        <span className="font-mono text-[0.6rem] tracking-[0.12em] text-mist">STREAMS INLINE</span>
+      </div>
+    </div>
+  );
+}
 
 /** Film-frame placeholder dramatising the résumé-PDF import moment. */
 function ImportFrame() {

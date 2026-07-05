@@ -5,6 +5,8 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
 import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import Reel from "@/components/cinematic/Reel";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
 import { EASE, inView } from "@/lib/motion";
 import { AGENT_CATEGORIES, SITE } from "@/lib/content";
 
@@ -89,13 +91,20 @@ export default function AgentsPage() {
               {AGENT_CATEGORIES.map((cat, i) => (
                 <Reveal key={cat.label} delay={i * 0.06}>
                   <li className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius)] border border-line bg-paper-pure p-7 transition-colors duration-500 hover:border-ink">
+                    {/* spinning film-reel accent — sits behind, bleeds off the corner */}
+                    <span
+                      className="pointer-events-none absolute -right-8 -top-8 text-ink/[0.07] transition-colors duration-500 group-hover:text-signal/20"
+                      aria-hidden
+                    >
+                      <Reel size={104} duration={12 + i * 2} reverse={i % 2 === 1} stroke="currentColor" />
+                    </span>
                     <span
                       className="absolute right-6 top-6 font-mono text-[0.7rem] text-ash transition-colors group-hover:text-signal"
                       aria-hidden
                     >
                       {String(i + 1).padStart(2, "0")}
                     </span>
-                    <div>
+                    <div className="relative">
                       <span className="label">Category</span>
                       <h3 className="mt-3 max-w-[16ch] font-display text-h3 leading-[1.02] tracking-tight">
                         {cat.label}
@@ -119,6 +128,9 @@ export default function AgentsPage() {
           </div>
         </div>
       </section>
+
+      {/* film-strip divider — the register running through the gate ------- */}
+      <FilmStripBand label="Represented · Ireland" speed={68} />
 
       {/* (c) — How casting reaches agents: the copy-list mock ------------- */}
       <section className="shell border-t border-line py-24 md:py-32">

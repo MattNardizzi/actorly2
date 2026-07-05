@@ -4,9 +4,11 @@ import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import FilmReel from "@/components/cinematic/Reel";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
 import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { SITE } from "@/lib/content";
+import { SITE, CASTING_ROSTER } from "@/lib/content";
 
 /* ============================================================================
    /login — "THE REGISTER DESK"
@@ -58,6 +60,12 @@ function TitleCard() {
       {/* faint film grid + vignette */}
       <FilmBackdrop />
 
+      {/* large slow-turning reels ghosted into the backdrop */}
+      <GhostReels />
+
+      {/* a column of register faces drifting up the far edge — the "photos" */}
+      <PortraitColumn />
+
       {/* top row — REC + reel metadata */}
       <div className="relative z-10 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -97,17 +105,21 @@ function TitleCard() {
         </div>
       </div>
 
-      {/* bottom row — timecode + frame metadata */}
-      <motion.dl
+      {/* bottom — a slim running credits strip + timecode / frame metadata */}
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 0.8 }}
-        className="relative z-10 grid grid-cols-3 gap-px border-t border-paper/15 pt-6"
+        transition={{ duration: 1, delay: 0.7 }}
+        className="relative z-10"
       >
-        <MetaCell k="Format" v="Log In" />
-        <MetaCell k="Roll" v={SITE.region} />
-        <MetaCell k="Frame" v={<LiveTimecode />} />
-      </motion.dl>
+        <CreditsStrip />
+
+        <dl className="mt-6 grid grid-cols-3 gap-px border-t border-paper/15 pt-6">
+          <MetaCell k="Format" v="Log In" />
+          <MetaCell k="Roll" v={SITE.region} />
+          <MetaCell k="Frame" v={<LiveTimecode />} />
+        </dl>
+      </motion.div>
     </aside>
   );
 }
@@ -212,6 +224,98 @@ function FilmBackdrop() {
         style={{ boxShadow: "inset 0 0 180px 40px rgba(0,0,0,0.55)" }}
       />
     </>
+  );
+}
+
+/**
+ * Two large film reels turning slowly behind the title card — one bleeding off
+ * the top-right, one off the bottom-left. Ghosted to near-nothing so the
+ * wordmark always reads first. Uses the shared Reel (white stroke for the dark
+ * panel), never the tiny button spinner.
+ */
+function GhostReels() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden text-paper">
+      <FilmReel
+        size={520}
+        duration={64}
+        stroke="currentColor"
+        className="absolute -right-40 -top-40 opacity-[0.07]"
+      />
+      <FilmReel
+        size={320}
+        duration={46}
+        reverse
+        stroke="currentColor"
+        className="absolute -bottom-28 -left-28 opacity-[0.06]"
+      />
+    </div>
+  );
+}
+
+/**
+ * A slow vertical marquee of register headshots running up the far right edge —
+ * the "contact sheet" texture behind the wordmark. Real PortraitFrames, dimmed
+ * and masked so they sit under the copy without competing with it. Hidden on
+ * narrow panels where there's no room. Seamless loop via a duplicated track.
+ */
+function PortraitColumn() {
+  const faces = [...CASTING_ROSTER.slice(0, 6)];
+  const Track = ({ tag }: { tag: string }) => (
+    <div className="flex shrink-0 flex-col gap-3">
+      {faces.map((c, i) => (
+        <PortraitFrame
+          key={`${tag}-${c.name}`}
+          name={c.name}
+          role={c.role}
+          age={c.age}
+          tc={c.tc}
+          seed={i + 3}
+          index={i}
+          className="w-full"
+        />
+      ))}
+    </div>
+  );
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden w-[184px] overflow-hidden opacity-[0.14] mix-blend-luminosity lg:block"
+      style={{
+        maskImage: "linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent)",
+        WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent)",
+      }}
+    >
+      <div
+        className="flex flex-col gap-3 px-3"
+        style={{ animation: "film-run-y 60s linear infinite" }}
+      >
+        {/* three identical tracks: film-run-y shifts by -33.333% for a seamless loop */}
+        <Track tag="a" />
+        <Track tag="b" />
+        <Track tag="c" />
+      </div>
+    </div>
+  );
+}
+
+/** A running credits strip — production slate lines that build the film feel. */
+function CreditsStrip() {
+  const credits = [
+    { k: "Production", v: "The Register" },
+    { k: "Scene", v: "00 · Sign In" },
+    { k: "Take", v: "01" },
+    { k: "Camera", v: "A" },
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      {credits.map((c) => (
+        <span key={c.k} className="inline-flex items-baseline gap-2">
+          <span className="label !text-paper/35">{c.k}</span>
+          <span className="font-mono text-[0.7rem] uppercase tracking-[0.18em] text-paper/70">{c.v}</span>
+        </span>
+      ))}
+    </div>
   );
 }
 

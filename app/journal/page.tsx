@@ -4,8 +4,10 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
-import { EASE, inView, liftIn, stagger } from "@/lib/motion";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
+import Reel from "@/components/cinematic/Reel";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
+import { EASE } from "@/lib/motion";
 import { SITE } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
@@ -111,6 +113,9 @@ export default function JournalPage() {
       {/* — 01 · Featured masterclass — a full-bleed title card — */}
       <FeaturedBand article={FEATURED} />
 
+      {/* — Film-strip divider — the reel runs between the feature and the archive — */}
+      <FilmStripBand label="From the Journal · Ireland" speed={72} />
+
       {/* — 02 · The archive grid — */}
       <section className="shell py-24 md:py-36">
         <div className="flex flex-wrap items-end justify-between gap-6">
@@ -125,17 +130,15 @@ export default function JournalPage() {
           </Reveal>
         </div>
 
-        <motion.ul
-          variants={stagger}
-          initial="hidden"
-          whileInView="show"
-          viewport={inView}
+        <RevealStagger
           className="mt-16 grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3"
+          stagger={0.09}
+          y={28}
         >
           {GRID.map((a, i) => (
             <ArticleCard key={a.no} article={a} index={i} />
           ))}
-        </motion.ul>
+        </RevealStagger>
       </section>
 
       {/* — 03 · Newsletter — the call sheet — */}
@@ -184,10 +187,19 @@ function FeaturedBand({ article }: { article: Article }) {
                       "radial-gradient(130% 110% at 50% 40%, transparent 42%, rgba(0,0,0,0.5) 100%)",
                   }}
                 />
+                {/* perforation rails + a reel turning through the gate */}
+                <SprocketRail edge="top" />
+                <SprocketRail edge="bottom" />
+                <Reel
+                  size={220}
+                  duration={22}
+                  stroke="currentColor"
+                  className="pointer-events-none absolute -right-16 -top-16 text-paper/[0.06] transition-[color] duration-700 group-hover:text-paper/[0.13]"
+                />
                 {/* frame corner ticks */}
                 <FrameTicks />
                 {/* slate */}
-                <div className="absolute inset-0 flex flex-col justify-between p-6 md:p-8">
+                <div className="absolute inset-0 flex flex-col justify-between px-6 py-8 md:px-8 md:py-9">
                   <div className="flex items-center justify-between">
                     <span className="label !text-paper/70">{article.category}</span>
                     <span className="label !text-signal">● REC</span>
@@ -246,17 +258,17 @@ function FeaturedBand({ article }: { article: Article }) {
  * Article card — hover lifts the frame and reveals a read-cue
  * ================================================================== */
 
-function ArticleCard({ article, index }: { article: Article; index: number }) {
+function ArticleCard({ article }: { article: Article; index: number }) {
   return (
-    <motion.li variants={liftIn} custom={index}>
+    <div>
       <Link
         href="#"
         data-cursor
         className="group block outline-none"
         aria-label={`${article.title} — ${article.category}, ${article.read} read`}
       >
-        {/* Cover frame */}
-        <div className="relative overflow-hidden rounded-[var(--radius)] border border-line transition-colors duration-500 group-hover:border-ink/25">
+        {/* Cover frame — lifts on hover like a print picked off the desk */}
+        <div className="relative overflow-hidden rounded-[var(--radius)] border border-line shadow-[0_1px_0_rgba(0,0,0,0)] transition-[transform,box-shadow,border-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:border-ink/25 group-hover:shadow-[0_22px_50px_-24px_rgba(0,0,0,0.55)]">
           <div className="relative aspect-[4/3] w-full">
             <div
               aria-hidden
@@ -273,16 +285,33 @@ function ArticleCard({ article, index }: { article: Article; index: number }) {
                   "radial-gradient(130% 120% at 50% 44%, transparent 44%, rgba(0,0,0,0.42) 100%)",
               }}
             />
+            {/* film-perf sprocket rails, top and bottom of the frame */}
+            <SprocketRail edge="top" />
+            <SprocketRail edge="bottom" />
+            {/* a reel turns quietly in the gate — brightens on hover */}
+            <Reel
+              size={128}
+              duration={16}
+              stroke="currentColor"
+              className="pointer-events-none absolute -bottom-8 -right-8 text-paper/[0.07] transition-[color] duration-500 group-hover:text-paper/20"
+            />
             <FrameTicks />
             {/* top slate */}
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
+            <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-6">
               <span className="label !text-paper/70">{article.category}</span>
               <span className="font-mono text-[0.66rem] tracking-[0.2em] text-paper/50">
                 {article.no}
               </span>
             </div>
+            {/* centre play/read glyph — irises in on hover */}
+            <span
+              aria-hidden
+              className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 scale-90 items-center justify-center rounded-full border border-paper/50 bg-ink/25 opacity-0 backdrop-blur-[2px] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-100 group-hover:opacity-100"
+            >
+              <span className="ml-[3px] h-0 w-0 border-y-[7px] border-l-[11px] border-y-transparent border-l-paper" />
+            </span>
             {/* hover read-cue */}
-            <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-4">
+            <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 px-4 pb-6">
               <span className="translate-y-3 text-[0.85rem] font-medium text-paper opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
                 Read
               </span>
@@ -308,7 +337,24 @@ function ArticleCard({ article, index }: { article: Article; index: number }) {
           {article.excerpt}
         </p>
       </Link>
-    </motion.li>
+    </div>
+  );
+}
+
+/** A row of film-perforation ticks pinned to the top or bottom of a cover. */
+function SprocketRail({ edge }: { edge: "top" | "bottom" }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute inset-x-0 flex items-center justify-between px-3",
+        edge === "top" ? "top-1.5" : "bottom-1.5",
+      )}
+    >
+      {Array.from({ length: 12 }).map((_, i) => (
+        <span key={i} className="h-1.5 w-2 rounded-[1px] bg-paper/20" />
+      ))}
+    </div>
   );
 }
 

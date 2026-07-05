@@ -3,12 +3,17 @@
 import { useState, useMemo, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
+import Reel from "@/components/cinematic/Reel";
 import { EASE, inView } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { SITE, PRICING, APPROVAL_STEPS } from "@/lib/content";
+import { SITE, PRICING, APPROVAL_STEPS, CASTING_ROSTER } from "@/lib/content";
 
 type Role = "actor" | "casting";
+
+/* — Short reel caption beside the contact-sheet faces — */
+const STATS_LINE = "Now enrolling actors";
 
 /* — Benefits rail copy, pulled from the concept's pricing model — */
 const ROLE_COPY: Record<
@@ -95,6 +100,38 @@ export default function JoinPage() {
           >
             <MaskLines lines={["Take your", "place."]} lineClassName="block" />
           </h1>
+
+          {/* — Join-the-register visual: a small contact sheet of real faces + a live reel — */}
+          <div className="mt-9 flex items-center gap-5">
+            {/* Three framed faces already on the register */}
+            <RevealStagger className="flex -space-x-4" stagger={0.08}>
+              {CASTING_ROSTER.slice(0, 3).map((c, i) => (
+                <PortraitFrame
+                  key={c.name}
+                  name={c.name}
+                  role={c.role}
+                  age={c.age}
+                  tc={c.tc}
+                  seed={i + 2}
+                  index={i}
+                  className="w-[74px] shadow-[0_10px_30px_-16px_rgba(11,11,12,0.5)]"
+                />
+              ))}
+            </RevealStagger>
+
+            {/* A running film reel, spinning — the "now enrolling" signal */}
+            <Reveal delay={0.15} className="flex items-center gap-3">
+              <Reel size={44} duration={11} stroke="currentColor" className="text-ink/70" />
+              <span className="flex flex-col leading-tight">
+                <span className="font-mono text-[0.62rem] uppercase tracking-[0.22em] text-ash">
+                  Reg. Open
+                </span>
+                <span className="mt-1 text-[0.9rem] font-medium tracking-tight text-ink">
+                  {STATS_LINE}
+                </span>
+              </span>
+            </Reveal>
+          </div>
 
           {/* Role-reactive benefits panel */}
           <AnimatePresence mode="wait">

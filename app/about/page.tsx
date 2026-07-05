@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
 import Marquee from "@/components/cinematic/Marquee";
+import HeroCamera from "@/components/home/HeroCamera";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
 import { EASE, inView } from "@/lib/motion";
-import { SITE, STATS, TESTIMONIALS, JOB_CATEGORIES } from "@/lib/content";
+import { SITE, STATS, TESTIMONIALS, JOB_CATEGORIES, CASTING_ROSTER } from "@/lib/content";
 
 /* — The founding principles of the register — */
 const VALUES = [
@@ -62,42 +65,59 @@ export default function AboutPage() {
         <Marquee items={[...JOB_CATEGORIES]} speed={44} />
       </div>
 
-      {/* (b) — Manifesto — */}
+      {/* (b) — Manifesto — the craft motif runs beside the mission — */}
       <section className="shell py-28 md:py-40">
         <Reveal>
           <p className="label">01 — The Mission</p>
         </Reveal>
-        <div className="mt-8 grid gap-10 lg:grid-cols-12">
-          <h2 className="font-display text-h2 leading-[1] tracking-tight lg:col-span-7">
-            <MaskLines
-              lines={[
-                "Ireland's talent",
-                "deserved better than",
-                "a database.",
-              ]}
-              lineClassName="block"
-            />
-          </h2>
-          <div className="lg:col-span-5 lg:pt-3">
-            <Reveal delay={0.1}>
-              <p className="text-lead text-graphite">
-                For years the Irish industry made do with a listing built for
-                another era — cast, hire, move on. Functional, but never
-                worthy of the faces inside it.
-              </p>
-              <p className="mt-6 text-body text-graphite/80">
-                So we rebuilt it. Not a refresh, a reimagining: a clean, fast,
-                beautiful register where an actor&rsquo;s entry reads like a
-                title card and a casting director&rsquo;s search collapses two
-                days into twenty minutes.
-              </p>
-              <p className="mt-6 text-body text-graphite/80">
-                Upload a résumé and the profile builds itself. Get approved.
-                Be matched to the roles you fit — and nothing else. Everything
-                here is made for one screen: Ireland&rsquo;s.
-              </p>
-            </Reveal>
+        <div className="mt-8 grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+          {/* words */}
+          <div className="lg:col-span-7">
+            <h2 className="font-display text-h2 leading-[1] tracking-tight">
+              <MaskLines
+                lines={[
+                  "Ireland's talent",
+                  "deserved better than",
+                  "a database.",
+                ]}
+                lineClassName="block"
+              />
+            </h2>
+            <div className="mt-8 grid gap-8 md:grid-cols-2">
+              <Reveal delay={0.1}>
+                <p className="text-lead text-graphite">
+                  For years the Irish industry made do with a listing built for
+                  another era — cast, hire, move on. Functional, but never
+                  worthy of the faces inside it.
+                </p>
+              </Reveal>
+              <Reveal delay={0.16}>
+                <p className="text-body text-graphite/80">
+                  So we rebuilt it. Not a refresh, a reimagining: a clean, fast,
+                  beautiful register where an actor&rsquo;s entry reads like a
+                  title card and a casting director&rsquo;s search collapses two
+                  days into twenty minutes.
+                </p>
+                <p className="mt-6 text-body text-graphite/80">
+                  Upload a résumé and the profile builds itself. Get approved.
+                  Be matched to the roles you fit — and nothing else. Everything
+                  here is made for one screen: Ireland&rsquo;s.
+                </p>
+              </Reveal>
+            </div>
           </div>
+          {/* the craft motif — the camera, running */}
+          <Reveal delay={0.12} className="lg:col-span-5">
+            <div className="relative flex items-center justify-center">
+              <span className="pointer-events-none absolute left-6 top-2 font-mono text-[0.55rem] uppercase tracking-[0.24em] text-ash">
+                Roll · A01
+              </span>
+              <HeroCamera className="h-auto w-full max-w-[460px]" />
+              <span className="pointer-events-none absolute bottom-2 right-6 font-mono text-[0.55rem] uppercase tracking-[0.24em] text-ash">
+                24 fps
+              </span>
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -129,6 +149,48 @@ export default function AboutPage() {
           </Reveal>
         </div>
       </section>
+
+      {/* — The faces of the register — a contact sheet of who this is for — */}
+      <section className="shell py-28 md:py-40">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <Reveal>
+              <p className="label">The faces of the register</p>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <h2 className="mt-4 max-w-[18ch] font-display text-h2 leading-[1] tracking-tight">
+                The names behind the mission.
+              </h2>
+            </Reveal>
+          </div>
+          <Reveal delay={0.1} className="hidden max-w-[34ch] sm:block">
+            <p className="text-body text-graphite">
+              Every entry a title card — headshot, range and timecode, presented
+              with the weight the work deserves.
+            </p>
+          </Reveal>
+        </div>
+        <RevealStagger
+          className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4"
+          stagger={0.05}
+        >
+          {CASTING_ROSTER.slice(0, 8).map((c, i) => (
+            <div key={c.name}>
+              <PortraitFrame
+                name={c.name}
+                role={c.role}
+                age={c.age}
+                tc={c.tc}
+                seed={i + 3}
+                index={i}
+              />
+            </div>
+          ))}
+        </RevealStagger>
+      </section>
+
+      {/* — Film-strip divider — the register, running through the gate — */}
+      <FilmStripBand label="The Register · Ireland" speed={72} />
 
       {/* (c) — Values — */}
       <section className="shell py-28 md:py-40">

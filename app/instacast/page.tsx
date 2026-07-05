@@ -1,11 +1,14 @@
 "use client";
 
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
 import Marquee from "@/components/cinematic/Marquee";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
+import Reel from "@/components/cinematic/Reel";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
 import { EASE, inView } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { INSTACAST, JOB_CATEGORIES } from "@/lib/content";
@@ -36,6 +39,13 @@ const RECORD_STEPS: { n: string; t: string; d: string; tc: string }[] = [
     d: "The tape arrives in the casting director's dashboard, attached to the exact role you read for. No dropboxes. No chase.",
     tc: "00:00:31",
   },
+];
+
+/* Three tapes for the same role — the wall a casting director rates through. */
+const TAPE_INBOX: { name: string; slate: string; tc: string; score: number }[] = [
+  { name: "Aoife Brennan", slate: "Detective Moore · Sc. 12", tc: "00:00:47", score: 5 },
+  { name: "Cormac Doyle", slate: "Detective Moore · Sc. 12", tc: "00:01:04", score: 3 },
+  { name: "Saoirse Ó Riain", slate: "Detective Moore · Sc. 12", tc: "00:00:52", score: 6 },
 ];
 
 export default function InstacastPage() {
@@ -106,6 +116,98 @@ export default function InstacastPage() {
         </ol>
       </section>
 
+      {/* — THE READ (light) — one tape, paired with the register entry ----- */}
+      <section className="relative overflow-hidden border-t border-line bg-paper-pure">
+        {/* spinning reel accent, ghosted into the corner */}
+        <Reveal className="pointer-events-none absolute -right-16 -top-16 hidden text-ink/[0.06] md:block">
+          <Reel size={280} duration={26} stroke="currentColor" />
+        </Reveal>
+
+        <div className="shell relative grid items-center gap-14 py-24 md:py-32 lg:grid-cols-2">
+          <div>
+            <Reveal>
+              <p className="label">The read</p>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <h2 className="mt-6 max-w-[16ch] font-display text-h2 leading-[1] tracking-tight">
+                One tape. Bound to one entry.
+              </h2>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <p className="mt-6 max-w-[44ch] text-lead text-graphite">
+                Every self-tape rides in beside the actor&rsquo;s register entry — the same headshot,
+                the same slate, the same number. The director never has to guess who they&rsquo;re
+                watching.
+              </p>
+            </Reveal>
+            <Reveal delay={0.15}>
+              <div className="mt-10 flex items-center gap-3 text-caption text-ash">
+                <Reel size={26} duration={7} stroke="currentColor" className="text-ink/70" />
+                <span className="font-mono uppercase tracking-[0.2em]">Rolling · rated 1–6</span>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* the tape, next to a small portrait of the actor who read */}
+          <Reveal delay={0.1}>
+            <div className="grid grid-cols-[1fr_auto] items-end gap-4">
+              <SelfTapeCard
+                name="Aoife Brennan"
+                slate="Detective Moore · Sc. 12"
+                tc="00:00:47"
+                score={4}
+                tone="light"
+              />
+              <div className="hidden w-[132px] shrink-0 sm:block">
+                <PortraitFrame name="A. Brennan" role="Lead" age="20s" tc="00:14:22" seed={1} />
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* — FILM-STRIP DIVIDER — the inbox, running through the gate -------- */}
+      <FilmStripBand label="Instacast · Now Rolling" speed={72} />
+
+      {/* — THE INBOX — a 3-up wall of tapes waiting to be rated ------------ */}
+      <section className="shell py-24 md:py-32">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <Reveal>
+              <p className="label">01b — The tape inbox</p>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <h2 className="mt-4 max-w-[20ch] font-display text-h2 leading-[1] tracking-tight">
+                Three reads for one role, side by side.
+              </h2>
+            </Reveal>
+          </div>
+          <Reveal delay={0.1} className="hidden max-w-[34ch] sm:block">
+            <p className="text-body text-graphite">
+              This is the wall a casting director scrolls — every tape filed to the same role, each
+              carrying its own 1–6 score. Rate, shortlist, move on.
+            </p>
+          </Reveal>
+        </div>
+
+        <RevealStagger
+          className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          stagger={0.08}
+        >
+          {TAPE_INBOX.map((t) => (
+            <div key={t.name}>
+              <SelfTapeCard
+                name={t.name}
+                slate={t.slate}
+                tc={t.tc}
+                score={t.score}
+                tone="light"
+              />
+            </div>
+          ))}
+        </RevealStagger>
+      </section>
+
       {/* (e) — THE SELF-TAPE CARD (dark contrast band) --------------------- */}
       <section
         ref={bandRef}
@@ -141,7 +243,13 @@ export default function InstacastPage() {
 
           {/* — the mock card — */}
           <Reveal delay={0.1}>
-            <SelfTapeCard />
+            <SelfTapeCard
+              name="Aoife Brennan"
+              slate="Detective Moore · Sc. 12"
+              tc="00:00:47"
+              score={4}
+              tone="dark"
+            />
           </Reveal>
         </div>
       </section>
@@ -361,40 +469,89 @@ function PlanCard({
   );
 }
 
-/** The dashboard self-tape card — pure CSS/SVG: video frame, play glyph,
- *  a role slate, and a 1–6 rating row. Rendered on the dark band. */
-function SelfTapeCard() {
+/** The dashboard self-tape card — pure CSS/SVG: a 16:9 video frame, play glyph,
+ *  a role slate, and a 1–6 rating row. Tone-aware so it reads on the stark-white
+ *  surface (`light`) or on the dark contrast band (`dark`). Every instance gets a
+ *  unique gradient id via useId so the vignette never collides across cards. */
+function SelfTapeCard({
+  name,
+  slate,
+  tc,
+  score,
+  tone = "dark",
+}: {
+  name: string;
+  slate: string;
+  tc: string;
+  score: number; // 1–6, pre-marked shortlist score
+  tone?: "light" | "dark";
+}) {
+  const uid = useId();
+  const vignId = `stc-vign-${uid}`;
+  const light = tone === "light";
+
+  // tone tokens — light card sits on paper-pure, dark card on the ink band
+  const shell = light
+    ? "border-line bg-paper"
+    : "border-paper/15 bg-paper/[0.03] backdrop-blur-sm";
+  const frameBorder = light ? "border-ink/10" : "border-paper/10";
+  const silhouette = light ? "text-ink/[0.07]" : "text-paper/[0.06]";
+  const tick = light ? "border-ink/20" : "border-paper/25";
+  const recTxt = light ? "text-ink/60" : "text-paper/70";
+  const tcTxt = light ? "text-paper/80" : "text-paper/55";
+  const playRing = light ? "border-paper/40 bg-black/25" : "border-paper/25 bg-paper/5";
+  const scrubTrack = light ? "bg-paper/25" : "bg-paper/15";
+  const nameTxt = light ? "text-ink" : "text-paper";
+  const subTxt = light ? "!text-ash" : "!text-paper/40";
+  const chip = light
+    ? "border-line text-graphite"
+    : "border-paper/15 text-paper/55";
+  const rowBorder = light ? "border-line" : "border-paper/10";
+  const rateLbl = light ? "!text-ash" : "!text-paper/40";
+  const pipOn = "border-signal/50 bg-signal/15 " + (light ? "text-ink" : "text-paper");
+  const pipOff = light ? "border-line text-ash" : "border-paper/12 text-paper/35";
+
   return (
-    <div className="mx-auto w-full max-w-[30rem] rounded-[var(--radius)] border border-paper/15 bg-paper/[0.03] p-3.5 backdrop-blur-sm">
-      {/* video-frame placeholder */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius)] border border-paper/10 bg-gradient-to-br from-ink-2 to-ink">
+    <div className={cn("w-full rounded-[var(--radius)] border p-3.5", shell)}>
+      {/* video-frame placeholder — 16:9 */}
+      <div
+        className={cn(
+          "relative aspect-video overflow-hidden rounded-[var(--radius)] border bg-gradient-to-br from-ink-2 to-ink",
+          frameBorder,
+        )}
+      >
         {/* faint subject silhouette */}
         <svg
           aria-hidden
           viewBox="0 0 200 150"
-          className="absolute inset-0 h-full w-full text-paper/[0.06]"
+          className={cn("absolute inset-0 h-full w-full", silhouette)}
           preserveAspectRatio="xMidYMid slice"
         >
           <defs>
-            <radialGradient id="vign" cx="50%" cy="42%" r="60%">
+            <radialGradient id={vignId} cx="50%" cy="42%" r="60%">
               <stop offset="0%" stopColor="currentColor" />
               <stop offset="100%" stopColor="transparent" />
             </radialGradient>
           </defs>
-          <rect width="200" height="150" fill="url(#vign)" />
+          <rect width="200" height="150" fill={`url(#${vignId})`} />
           <circle cx="100" cy="60" r="24" fill="currentColor" />
           <path d="M58 150c0-28 19-46 42-46s42 18 42 46z" fill="currentColor" />
         </svg>
 
         {/* corner ticks — a viewfinder */}
-        <span className="absolute left-3 top-3 h-3 w-3 border-l border-t border-paper/25" />
-        <span className="absolute right-3 top-3 h-3 w-3 border-r border-t border-paper/25" />
-        <span className="absolute bottom-3 left-3 h-3 w-3 border-b border-l border-paper/25" />
-        <span className="absolute bottom-3 right-3 h-3 w-3 border-b border-r border-paper/25" />
+        <span className={cn("absolute left-3 top-3 h-3 w-3 border-l border-t", tick)} />
+        <span className={cn("absolute right-3 top-3 h-3 w-3 border-r border-t", tick)} />
+        <span className={cn("absolute bottom-3 left-3 h-3 w-3 border-b border-l", tick)} />
+        <span className={cn("absolute bottom-3 right-3 h-3 w-3 border-b border-r", tick)} />
 
         {/* REC dot + timecode */}
         <div className="absolute left-4 top-4 flex items-center gap-2">
-          <span className="flex items-center gap-2 text-[0.62rem] font-medium uppercase tracking-[0.22em] text-paper/70">
+          <span
+            className={cn(
+              "flex items-center gap-2 text-[0.62rem] font-medium uppercase tracking-[0.22em]",
+              recTxt,
+            )}
+          >
             <motion.span
               className="inline-block h-2 w-2 rounded-full bg-signal"
               animate={{ opacity: [1, 0.25, 1] }}
@@ -403,13 +560,20 @@ function SelfTapeCard() {
             REC
           </span>
         </div>
-        <span className="absolute right-4 top-4 font-mono text-[0.62rem] tracking-widest text-paper/55">
-          00:00:47
+        <span
+          className={cn("absolute right-4 top-4 font-mono text-[0.62rem] tracking-widest", tcTxt)}
+        >
+          {tc}
         </span>
 
         {/* play glyph */}
         <div className="absolute inset-0 grid place-items-center">
-          <div className="grid h-16 w-16 place-items-center rounded-full border border-paper/25 bg-paper/5 backdrop-blur-sm transition-colors">
+          <div
+            className={cn(
+              "grid h-16 w-16 place-items-center rounded-full border backdrop-blur-sm transition-colors",
+              playRing,
+            )}
+          >
             <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 fill-paper/90" aria-hidden>
               <path d="M8 5v14l11-7z" />
             </svg>
@@ -418,7 +582,7 @@ function SelfTapeCard() {
 
         {/* scrub bar */}
         <div className="absolute inset-x-4 bottom-4">
-          <div className="h-[3px] w-full rounded-full bg-paper/15">
+          <div className={cn("h-[3px] w-full rounded-full", scrubTrack)}>
             <div className="h-full w-1/3 rounded-full bg-signal" />
           </div>
         </div>
@@ -426,31 +590,32 @@ function SelfTapeCard() {
 
       {/* role slate */}
       <div className="flex items-center justify-between px-1.5 pt-4">
-        <div>
-          <p className="text-[0.95rem] font-medium tracking-tight text-paper">
-            Aoife Brennan
-          </p>
-          <p className="label !text-paper/40">Detective Moore · Sc. 12</p>
+        <div className="min-w-0">
+          <p className={cn("truncate text-[0.95rem] font-medium tracking-tight", nameTxt)}>{name}</p>
+          <p className={cn("label truncate", subTxt)}>{slate}</p>
         </div>
-        <span className="rounded-full border border-paper/15 px-3 py-1 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-paper/55">
+        <span
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1 font-mono text-[0.62rem] uppercase tracking-[0.18em]",
+            chip,
+          )}
+        >
           Self-tape
         </span>
       </div>
 
       {/* 1–6 rating row */}
-      <div className="mt-4 flex items-center justify-between border-t border-paper/10 px-1.5 pt-4">
-        <span className="label !text-paper/40">Rate</span>
+      <div className={cn("mt-4 flex items-center justify-between border-t px-1.5 pt-4", rowBorder)}>
+        <span className={cn("label", rateLbl)}>Rate</span>
         <div className="flex items-center gap-1.5">
           {[1, 2, 3, 4, 5, 6].map((n) => {
-            const on = n <= 4; // pre-marked shortlist score of 4/6
+            const on = n <= score;
             return (
               <span
                 key={n}
                 className={cn(
                   "grid h-7 w-7 place-items-center rounded-[var(--radius)] border font-mono text-[0.72rem]",
-                  on
-                    ? "border-signal/50 bg-signal/15 text-paper"
-                    : "border-paper/12 text-paper/35",
+                  on ? pipOn : pipOff,
                 )}
               >
                 {n}

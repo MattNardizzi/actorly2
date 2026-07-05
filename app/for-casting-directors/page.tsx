@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
 import Marquee from "@/components/cinematic/Marquee";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
 import MagneticButton from "@/components/cinematic/MagneticButton";
 import { EASE, inView } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -13,6 +15,7 @@ import {
   JOB_CATEGORIES,
   SEARCH_ATTRIBUTES,
   CASTING_STEPS,
+  CASTING_ROSTER,
   AGENT_CATEGORIES,
   INSTACAST,
 } from "@/lib/content";
@@ -45,6 +48,10 @@ export default function ForCastingDirectorsPage() {
 
       <JourneySection />
       <SearchSection />
+
+      {/* — Film-strip divider: the register, running through the gate — */}
+      <FilmStripBand label="Now Casting · The Register" speed={68} />
+
       <PostJobSection />
       <AgentsSection />
       <DashboardSection />
@@ -200,10 +207,46 @@ function SearchSection() {
             )}
           </div>
         </Reveal>
+
+        {/* — The results: a contact sheet the query narrows down to — */}
+        <div className="mt-16">
+          <Reveal>
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-line pt-8">
+              <p className="label">Results</p>
+              <p className="font-mono text-[0.78rem] text-ash">
+                <span className="text-ink">{SEARCH_RESULTS.length}</span> of{" "}
+                {CASTING_ROSTER.length * 214} on the register
+                {active.length > 0 && (
+                  <span className="text-signal"> · {active.length} filter{active.length > 1 ? "s" : ""}</span>
+                )}
+              </p>
+            </div>
+          </Reveal>
+          <RevealStagger
+            className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+            stagger={0.05}
+          >
+            {SEARCH_RESULTS.map((c, i) => (
+              <div key={c.name}>
+                <PortraitFrame
+                  name={c.name}
+                  role={c.role}
+                  age={c.age}
+                  tc={c.tc}
+                  seed={i + 3}
+                  index={i}
+                />
+              </div>
+            ))}
+          </RevealStagger>
+        </div>
       </div>
     </section>
   );
 }
+
+/** The eight actors the composed query narrows down to — the "results". */
+const SEARCH_RESULTS = CASTING_ROSTER.slice(0, 8);
 
 /* ------------------------------------------------------------------ *
  * (d) Post a job — category, role fields, routing
@@ -529,6 +572,10 @@ const APPLICANTS: Applicant[] = [
   { id: "a6", name: "Ronan Sheehy", role: "Fintan", tc: "00:07:31", hasReel: false, agented: false, contacted: false, selfTaped: false },
 ];
 
+/** Six rated headshots for the shortlist strip (PortraitFrame thumbnails). */
+const SHORTLIST = CASTING_ROSTER.slice(0, 6);
+const SHORTLIST_RATINGS = [6, 4, 5, 3, 6, 2];
+
 const FILTERS = [
   { id: "hasReel", label: "Has reel" },
   { id: "agented", label: "Agented" },
@@ -571,6 +618,47 @@ function DashboardSection() {
             six, filter to what matters, sort, message, or forward a favourite to a colleague.
           </p>
         </Reveal>
+
+        {/* — The shortlist: rated headshots at a glance — */}
+        <div className="mt-14">
+          <Reveal>
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-line pt-6">
+              <p className="label">Your shortlist</p>
+              <p className="font-mono text-[0.78rem] text-ash">
+                6 held · <span className="text-signal">rated</span>
+              </p>
+            </div>
+          </Reveal>
+          <RevealStagger
+            className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+            stagger={0.05}
+          >
+            {SHORTLIST.map((c, i) => (
+              <div key={c.name} className="relative">
+                <PortraitFrame
+                  name={c.name}
+                  role={c.role}
+                  age={c.age}
+                  tc={c.tc}
+                  seed={i + 5}
+                  index={i}
+                />
+                {/* rating row overlaid on the frame */}
+                <div className="pointer-events-none absolute inset-x-2 bottom-[3.1rem] flex justify-center gap-[3px]">
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <span
+                      key={n}
+                      className={cn(
+                        "h-[5px] w-[5px] rounded-full ring-1 ring-black/20",
+                        n <= SHORTLIST_RATINGS[i] ? "bg-signal" : "bg-white/55",
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </RevealStagger>
+        </div>
 
         {/* Controls */}
         <Reveal delay={0.12}>

@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
 import Accordion from "@/components/cinematic/Accordion";
+import Reel from "@/components/cinematic/Reel";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
 import { EASE, inView } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { PRICING, FAQ, SITE } from "@/lib/content";
+import { PRICING, FAQ, SITE, CASTING_ROSTER } from "@/lib/content";
 
 /* — what every membership carries, regardless of tier — */
 const INCLUDED = [
@@ -35,14 +38,27 @@ export default function PricingPage() {
 
       {/* — 01 · The three tiers — */}
       <section className="shell pb-28 md:pb-40">
-        <Reveal>
-          <p className="label">01 — Memberships</p>
-        </Reveal>
-        <Reveal delay={0.05}>
-          <h2 className="mt-6 max-w-[16ch] font-display text-h2 leading-[1] tracking-tight">
-            Three ways onto the register.
-          </h2>
-        </Reveal>
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <Reveal>
+              <p className="label">01 — Memberships</p>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <h2 className="mt-6 max-w-[16ch] font-display text-h2 leading-[1] tracking-tight">
+                Three ways onto the register.
+              </h2>
+            </Reveal>
+          </div>
+          {/* small spinning reel motif — a quiet cinematic mark */}
+          <Reveal delay={0.1} className="hidden shrink-0 pt-1 sm:block">
+            <div className="flex items-center gap-3 text-ink/70">
+              <Reel size={64} duration={14} stroke="currentColor" className="opacity-80" />
+              <span className="font-mono text-[0.6rem] uppercase tracking-[0.24em] text-ash">
+                Roll<br />camera
+              </span>
+            </div>
+          </Reveal>
+        </div>
 
         <motion.div
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}
@@ -157,6 +173,9 @@ export default function PricingPage() {
         </div>
       </section>
 
+      {/* — Film-strip divider between the tiers and the FAQ — */}
+      <FilmStripBand label="On the register · Ireland" speed={78} />
+
       {/* — 04 · FAQ — */}
       <section className="border-t border-line">
         <div className="shell grid gap-12 py-28 md:py-40 lg:grid-cols-12">
@@ -217,6 +236,23 @@ export default function PricingPage() {
               </Link>
             </div>
           </Reveal>
+
+          {/* — a thin contact-sheet row: the faces you join — */}
+          <div className="w-full">
+            <Reveal delay={0.2}>
+              <p className="label !text-paper/50">Join the register</p>
+            </Reveal>
+            <RevealStagger
+              className="mt-6 grid w-full grid-cols-2 gap-3 sm:grid-cols-4 lg:max-w-[560px]"
+              stagger={0.06}
+            >
+              {CASTING_ROSTER.slice(0, 4).map((c, i) => (
+                <div key={c.name}>
+                  <PortraitFrame name={c.name} role={c.role} age={c.age} tc={c.tc} seed={i + 3} index={i} />
+                </div>
+              ))}
+            </RevealStagger>
+          </div>
         </div>
       </section>
     </>

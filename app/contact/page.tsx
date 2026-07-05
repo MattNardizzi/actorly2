@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from "motion/react";
 import PageHeader from "@/components/layout/PageHeader";
 import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
 import MagneticButton from "@/components/cinematic/MagneticButton";
+import Reel from "@/components/cinematic/Reel";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
 import { EASE } from "@/lib/motion";
 import { SITE } from "@/lib/content";
 
@@ -253,6 +255,33 @@ export default function ContactPage() {
         {/* ——— (c) Side column: coordinates + quick links ——— */}
         <aside className="lg:col-span-5 lg:pl-10">
           <div className="lg:sticky lg:top-28">
+            {/* — Cinematic anchor: a running reel over a hairline film-frame motif — */}
+            <Reveal>
+              <div className="mb-12 flex items-center gap-5 border-b border-line pb-10">
+                <span className="relative shrink-0 text-ink" aria-hidden>
+                  <Reel size={72} duration={11} stroke="currentColor" />
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="h-1.5 w-1.5 rounded-full bg-signal" />
+                  </span>
+                </span>
+                <div className="min-w-0">
+                  <p className="label">Reel rolling</p>
+                  <p className="mt-2 max-w-[22ch] text-[0.92rem] leading-snug text-graphite">
+                    Every message lands on the slate. We read the register by hand.
+                  </p>
+                  {/* tiny film-frame strip — three empty gate frames */}
+                  <div className="mt-4 flex gap-1.5" aria-hidden>
+                    {[0, 1, 2].map((i) => (
+                      <span
+                        key={i}
+                        className="h-6 w-8 rounded-[2px] border border-line bg-paper-pure"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
             <Reveal delay={0.1}>
               <p className="label">The coordinates</p>
             </Reveal>
@@ -292,8 +321,11 @@ export default function ContactPage() {
         </aside>
       </section>
 
+      {/* — Film-strip divider running into the closing band — */}
+      <FilmStripBand label="Now Casting · Dublin" speed={68} />
+
       {/* — (d) Closing CTA band — */}
-      <section className="border-t border-line bg-ink text-paper">
+      <section className="bg-ink text-paper">
         <div className="shell flex flex-col items-start gap-10 py-24 md:flex-row md:items-end md:justify-between md:py-32">
           <div>
             <Reveal>
