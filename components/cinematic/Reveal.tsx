@@ -1,25 +1,47 @@
 "use client";
 
 import { useRef, useEffect, createElement, type ReactNode } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 /**
- * Reveal primitives driven by GSAP ScrollTrigger (not IntersectionObserver).
- *
- * ScrollTrigger is wired to Lenis in SmoothScroll (lenis.on('scroll',
- * ScrollTrigger.update)), so it fires on every scroll frame — including
- * programmatic scrollTo — which makes reveals reliable with inertia scrolling
- * and testable in headless previews. Reduced-motion shows everything at once.
+ * Reveal primitives — pure CSS transitions toggled by a class, triggered by a
+ * manual in-view check. No IntersectionObserver (unreliable in headless/SSR
+ * races) and no JS animation ticker (GSAP tweens don't tick reliably here) —
+ * just getBoundingClientRect + scroll/resize listeners + a few settle retries.
+ * The hidden state lives in CSS classes, so nothing ever gets stuck hidden and
+ * reduced-motion shows everything instantly.
  */
 
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
+type Lenisish = { on?: (e: string, cb: () => void) => void; off?: (e: string, cb: () => void) => void };
 
-const START = "top 86%";
-const prefersReduce = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Watch `el`; when it scrolls into view, call `reveal()` once. Returns teardown. */
+function armReveal(el: HTMLElement, threshold: number, reveal: () => void) {
+  let done = false;
+  const inView = () => {
+    const r = el.getBoundingClientRect();
+    return r.top < window.innerHeight * threshold && r.bottom > -40;
+  };
+  const tryPlay = () => {
+    if (done) return;
+    if (inView()) {
+      done = true;
+      reveal();
+      teardown();
+    }
+  };
+  const lenis = (window as unknown as { __lenis?: Lenisish }).__lenis;
+  window.addEventListener("scroll", tryPlay, { passive: true });
+  window.addEventListener("resize", tryPlay, { passive: true });
+  lenis?.on?.("scroll", tryPlay);
+  const timers = [setTimeout(tryPlay, 60), setTimeout(tryPlay, 300), setTimeout(tryPlay, 1000)];
+  function teardown() {
+    window.removeEventListener("scroll", tryPlay);
+    window.removeEventListener("resize", tryPlay);
+    lenis?.off?.("scroll", tryPlay);
+    timers.forEach(clearTimeout);
+  }
+  tryPlay();
+  return teardown;
+}
 
 export function Reveal({
   children,
@@ -35,28 +57,16 @@ export function Reveal({
   as?: "div" | "section" | "li" | "span";
 }) {
   const ref = useRef<HTMLElement>(null);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (prefersReduce()) {
-      gsap.set(el, { opacity: 1, y: 0 });
-      return;
-    }
-    gsap.set(el, { opacity: 0, y });
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: START,
-      once: true,
-      onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out", delay }),
-    });
-    return () => st.kill();
+    el.style.setProperty("--rv-y", `${y}px`);
+    if (delay) el.style.setProperty("--rv-delay", `${delay}s`);
+    return armReveal(el, 0.92, () => el.classList.add("rv-in"));
   }, [delay, y]);
-
-  return createElement(as, { ref, className, style: { opacity: 0 } }, children);
+  return createElement(as, { ref, className: `rv-init ${className ?? ""}` }, children);
 }
 
-/** Masked line reveal — each line rises from a clipped baseline, staggered. */
 export function MaskLines({
   lines,
   className,
@@ -71,31 +81,22 @@ export function MaskLines({
   stagger?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const spans = el.querySelectorAll<HTMLElement>(".ml-line");
-    if (prefersReduce()) {
-      gsap.set(spans, { yPercent: 0 });
-      return;
-    }
-    gsap.set(spans, { yPercent: 118 });
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: START,
-      once: true,
-      onEnter: () =>
-        gsap.to(spans, { yPercent: 0, duration: 1.05, ease: "power4.out", stagger, delay }),
+    return armReveal(el, 0.95, () => {
+      el.querySelectorAll<HTMLElement>(".rvline").forEach((l) => l.classList.add("rvline-in"));
     });
-    return () => st.kill();
-  }, [delay, stagger, lines.length]);
+  }, [lines.length]);
 
   return (
     <span ref={ref} className={`block ${className ?? ""}`}>
       {lines.map((line, i) => (
         <span key={i} className="block overflow-hidden">
-          <span className={`ml-line block ${lineClassName ?? ""}`} style={{ display: "block", transform: "translateY(118%)" }}>
+          <span
+            className={`rvline block ${lineClassName ?? ""}`}
+            style={{ ["--rvline-delay" as string]: `${delay + i * stagger}s` }}
+          >
             {line}
           </span>
         </span>
@@ -104,44 +105,27 @@ export function MaskLines({
   );
 }
 
-/**
- * A staggered reveal container. Its DIRECT children animate up in sequence when
- * the container scrolls into view. Children are plain elements (no framer
- * variants needed).
- */
 export function RevealStagger({
   children,
   className,
   stagger = 0.06,
-  y = 20,
 }: {
   children: ReactNode;
   className?: string;
   stagger?: number;
-  y?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const kids = el.children;
-    if (prefersReduce()) {
-      gsap.set(kids, { opacity: 1, y: 0 });
-      return;
-    }
-    gsap.set(kids, { opacity: 0, y });
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: "top 84%",
-      once: true,
-      onEnter: () => gsap.to(kids, { opacity: 1, y: 0, duration: 0.75, ease: "power3.out", stagger }),
+    Array.from(el.children).forEach((k, i) => {
+      (k as HTMLElement).style.transitionDelay = `${i * stagger}s`;
     });
-    return () => st.kill();
-  }, [stagger, y]);
+    return armReveal(el, 0.9, () => el.classList.add("rv-in"));
+  }, [stagger]);
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={`rv-stagger ${className ?? ""}`}>
       {children}
     </div>
   );

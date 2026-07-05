@@ -133,7 +133,6 @@ export default function JournalPage() {
         <RevealStagger
           className="mt-16 grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3"
           stagger={0.09}
-          y={28}
         >
           {GRID.map((a, i) => (
             <ArticleCard key={a.no} article={a} index={i} />

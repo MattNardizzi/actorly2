@@ -129,6 +129,47 @@ html { scrollbar-width: none; }
 /* — A word that "develops" like exposed film: set by JS reveal — */
 .dev-blur { filter: blur(14px); opacity: 0; }
 
+/* — Reveal system (pure CSS transitions — no JS animation ticker needed) — */
+.rv-init {
+  opacity: 0;
+  transform: translateY(var(--rv-y, 34px));
+  transition: opacity 0.9s var(--ease-film), transform 0.9s var(--ease-film);
+  transition-delay: var(--rv-delay, 0s);
+  will-change: opacity, transform;
+}
+.rv-init.rv-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* masked line rise (class name kept off the `ml-` prefix so Tailwind's
+   margin-left utility namespace doesn't swallow it) */
+.rvline {
+  transform: translateY(110%);
+  transition: transform 1.05s var(--ease-film);
+  transition-delay: var(--rvline-delay, 0s);
+  will-change: transform;
+}
+.rvline.rvline-in {
+  transform: translateY(0);
+}
+
+/* staggered container — children fade+rise, per-child delay set in JS */
+.rv-stagger > * {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.75s var(--ease-film), transform 0.75s var(--ease-film);
+  will-change: opacity, transform;
+}
+.rv-stagger.rv-in > * {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-init, .rvline, .rv-stagger > * { transition: none !important; opacity: 1 !important; transform: none !important; }
+}
+
 /* — Utility: perspective stage for 3D tilts — */
 .stage { perspective: 1400px; transform-style: preserve-3d; }
 
