@@ -28,7 +28,7 @@ export default function Hero({ introDone }: { introDone: boolean }) {
   return (
     <section
       ref={ref}
-      className="relative flex min-h-dvh flex-col overflow-hidden bg-paper"
+      className="relative flex min-h-dvh flex-col overflow-hidden bg-ink"
     >
       {/* WebGL hero — the cinema camera revealed, right on desktop / lower on mobile */}
       <div className="pointer-events-none absolute inset-0 z-0">
@@ -50,7 +50,7 @@ export default function Hero({ introDone }: { introDone: boolean }) {
             {SITE.region}&rsquo;s Casting Register · {SITE.established}
           </motion.p>
 
-          <h1 className="font-display text-ink" style={{ fontSize: "var(--text-h1)", lineHeight: 0.9 }}>
+          <h1 className="font-display text-paper" style={{ fontSize: "var(--text-h1)", lineHeight: 0.9 }}>
             <Line show={show} delay={0.15}>Where actors</Line>
             <Line show={show} delay={0.28}>
               are <span className="italic">seen.</span>
@@ -61,7 +61,7 @@ export default function Hero({ introDone }: { introDone: boolean }) {
             initial={{ opacity: 0, y: 20 }}
             animate={show ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 1, ease: EASE.film, delay: 0.6 }}
-            className="mt-8 max-w-[42ch] text-lead text-graphite"
+            className="mt-8 max-w-[42ch] text-lead text-paper/70"
           >
             Ireland&rsquo;s subscription casting platform. Build your register entry, be found by
             casting directors, and self-tape from home with Instacast.
@@ -76,14 +76,14 @@ export default function Hero({ introDone }: { introDone: boolean }) {
             <Link
               href="/join?role=actor"
               data-cursor
-              className="rounded-[var(--radius)] bg-ink px-7 py-3.5 text-[0.9rem] font-medium text-paper transition-colors duration-500 hover:bg-signal"
+              className="rounded-[var(--radius)] bg-paper px-7 py-3.5 text-[0.9rem] font-medium text-ink transition-colors duration-500 hover:bg-signal hover:text-paper"
             >
               Join as an Actor
             </Link>
             <Link
               href="/for-casting-directors"
               data-cursor
-              className="rounded-[var(--radius)] border border-ink/20 px-7 py-3.5 text-[0.9rem] font-medium text-ink transition-colors duration-500 hover:border-ink hover:bg-ink hover:text-paper"
+              className="rounded-[var(--radius)] border border-paper/25 px-7 py-3.5 text-[0.9rem] font-medium text-paper transition-colors duration-500 hover:border-paper hover:bg-paper hover:text-ink"
             >
               I&rsquo;m Casting
             </Link>
@@ -104,7 +104,7 @@ export default function Hero({ introDone }: { introDone: boolean }) {
           <motion.span
             animate={{ y: [0, 8, 0] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            className="block h-6 w-px bg-ink/40"
+            className="block h-6 w-px bg-paper/40"
           />
         </div>
         <span className="label hidden sm:block">24 FPS · {SITE.domain}</span>

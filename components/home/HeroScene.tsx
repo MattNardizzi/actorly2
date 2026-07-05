@@ -58,10 +58,12 @@ const fragmentShader = /* glsl */ `
   uniform float uScroll;    // 0 at top -> 1 as hero leaves
   uniform float uEntrance;  // 0..1 eased, blooms the light out of the white flood
 
-  // brand palette (authored in display space; canvas is <flat linear> so these pass through)
-  const vec3 RED  = vec3(0.902, 0.200, 0.161);  // #e63329 — the signal
-  const vec3 GOLD = vec3(1.000, 0.720, 0.250);  // warm key
-  const vec3 CYAN = vec3(0.180, 0.720, 0.920);  // cool fill / anamorphic streak
+  // palette — a dark theatre lit by one warm projector beam + the REC-red signal
+  const vec3 RED  = vec3(0.902, 0.200, 0.161);  // #e63329 — the ONE signal (REC red)
+  const vec3 WARM = vec3(1.000, 0.905, 0.760);  // tungsten projector light
+  const vec3 INK  = vec3(0.043, 0.043, 0.052);  // #0b0b0d — theatre black
+  #define PI  3.14159265
+  #define TAU 6.28318530
 
   float hash21(vec2 p){
     p = fract(p * vec2(123.34, 345.45));
@@ -87,106 +89,78 @@ const fragmentShader = /* glsl */ `
   void main(){
     vec2 uv = vUv;
 
-    // slow scroll dolly — the field eases up + gently zooms as the hero leaves
-    vec2 c = uv - 0.5;
-    c *= 1.0 - uScroll * 0.14;
-    c.y -= uScroll * 0.06;
-    uv = c + 0.5;
+    // slow scroll dolly — the frame eases + gently zooms as the hero leaves
+    vec2 cc = uv - 0.5;
+    cc *= 1.0 - uScroll * 0.12;
+    cc.y -= uScroll * 0.05;
+    uv = cc + 0.5;
 
-    // aspect-corrected space so flares stay circular
     vec2 asp = vec2(uAspect, 1.0);
 
-    // the light SOURCE — upper-right, drifting on a slow lissajous + pointer parallax
-    vec2 src = vec2(0.72, 0.62);
-    src += vec2(sin(uTime * 0.11), cos(uTime * 0.09)) * 0.03;
-    src += uPointer * vec2(0.05, 0.035);
-    vec2 d = (uv - src) * asp;
-    float dc = length(d);
+    // ---- the dark THEATRE: an ink field with a soft vignette (the room) ----
+    float vig = smoothstep(1.30, 0.35, length((vUv - 0.5) * vec2(1.15, 1.0)));
+    vec3 col  = INK * (0.5 + 0.5 * vig);
 
-    // flowing haze (drifting fbm) — gives the beams volume
-    vec2 hz = uv * asp * 3.0 + vec2(uTime * 0.03, -uTime * 0.02);
-    float haze = 0.45 + 0.55 * fbm(hz);
+    // timing: slow breath + a gentle 24fps gate flicker (smooth — never a strobe)
+    float breath = 0.5 + 0.5 * sin(uTime * 0.2);
+    float swell  = 0.85 + 0.30 * breath;
+    float flick  = 0.86 + 0.14 * (0.5 + 0.5 * sin(uTime * 3.3)) * (0.55 + 0.45 * fbm(vec2(uTime * 5.0, 2.0)));
 
-    // dramatic swell — a slow breath + an occasional larger flare that swells across
-    float breath = 0.55 + 0.45 * sin(uTime * 0.19);
-    float flare  = pow(0.5 + 0.5 * sin(uTime * 0.075 + 1.4), 6.0);
-    float swell  = breath + flare * 0.9;
+    // ===== THE PROJECTION — a vintage projector throws its beam across the dark =====
+    vec2 lamp = vec2(1.06, 1.05);                          // the lens, off the top-right
+    lamp += uPointer * vec2(0.03, 0.02);
+    vec2  dl    = (uv - lamp) * asp;
+    float distL = length(dl);
+    float sway  = sin(uTime * 0.07) * 0.05;
+    vec2  axis  = normalize(vec2(-0.60 + sway, -1.0));     // fans down-and-left
+    float along = dot(dl, axis);
+    float perp  = length(dl - axis * max(along, 0.0));
 
-    float absorb = 0.0;  // colored energy (subtracts from white)
-    vec3  tint   = vec3(0.0);
-    float hot    = 0.0;  // white-hot HDR (adds, can exceed 1 -> blooms)
+    float hw   = 0.05 + max(along, 0.0) * 0.5;             // cone widens with throw
+    float cone = smoothstep(hw, hw * 0.3, perp);           // the shaft body
+    float core = gauss(perp, hw * 0.5);                    // bright core down the axis
+    float lenf = smoothstep(-0.05, 0.10, along) * (0.35 + 0.65 * exp(-max(along, 0.0) * 0.7));
+    float haze = 0.6 + 0.4 * fbm(uv * asp * 3.0 + vec2(uTime * 0.03, 0.0));
+    float stri = 0.82 + 0.18 * sin(perp * 15.0 + along * 3.0 - uTime * 0.4);
+    float beam = (cone * 0.5 + core * 0.9) * lenf * haze * stri;
 
-    // ---- broad colored atmosphere: a saturated wash pooling around the source,
-    //      hue drifting warm(top) -> cool(bottom) so the whole field reads LIGHT ----
-    float atmo = exp(-dc * 1.05) * (0.6 + 0.4 * haze);
-    vec3 atmoHue = mix(CYAN, mix(GOLD, RED, 0.45), smoothstep(0.15, 0.92, uv.y));
-    absorb += atmo * 1.9; tint += atmo * 1.9 * atmoHue;
+    // all the ADDED light — collected so we can dim it in the headline zone
+    vec3 light = vec3(0.0);
+    light += WARM * beam * 1.2 * swell * flick;            // the visible warm shaft
 
-    // ---- main flare: tight white-hot core + wide saturated warm corona ----
-    float core = gauss(dc, 0.032);
-    hot += core * (2.0 + 1.2 * swell);
-    float corona = gauss(dc, 0.30);
-    absorb += corona * 2.6; tint += corona * 2.6 * mix(GOLD, RED, 0.42);
+    // dust drifting in the beam (bright specks, only where the light is)
+    float dust  = fbm(uv * asp * 12.0 + vec2(-uTime * 0.05, uTime * 0.06));
+    float motes = smoothstep(0.70, 0.97, dust) * (cone * 0.6 + core) * lenf * flick;
+    light += WARM * motes * 1.5;
 
-    // ---- searchlight: a bold warm shaft sweeping slowly (the spotlight finds you) ----
-    float ang = atan(d.y, d.x);
-    float wedge = pow(max(cos(ang - uTime * 0.06), 0.0), 4.0);
-    float shaft = wedge * exp(-dc * 0.5) * (0.5 + 0.5 * haze);
-    absorb += shaft * 2.8; tint += shaft * 2.8 * mix(GOLD, RED, 0.30);
-    hot += shaft * 0.55 * swell;
+    // the lamp bulb (white-hot -> blooms) + anamorphic lens streak
+    light += vec3(1.0) * gauss(distL, 0.06) * (2.2 + 1.0 * swell) * flick;
+    light += WARM * gauss(dl.y, 0.010) * gauss(dl.x, 0.6) * (1.2 + 0.5 * swell) * flick;
 
-    // ---- god-ray spokes: saturated beams sweeping the opposite way ----
-    float spokes = 0.5 + 0.5 * sin(ang * 6.0 + uTime * 0.22);
-    spokes = pow(smoothstep(0.35, 1.0, spokes), 2.0);
-    float rays = spokes * smoothstep(0.0, 0.9, dc) * exp(-dc * 1.05) * haze;
-    absorb += rays * 1.9; tint += rays * 1.9 * mix(GOLD, CYAN, 0.5 + 0.5 * sin(ang * 2.0 + uTime * 0.1));
-    hot += rays * 0.16 * swell;
+    // where the beam LANDS — a soft warm pool on the screen (lower-centre)
+    light += WARM * gauss(along - 1.4, 0.5) * gauss(perp, 0.42) * 0.28 * flick;
 
-    // ---- anamorphic horizontal streak (thin in y, wide in x) through the core ----
-    float streak = gauss(d.y, 0.011) * gauss(d.x, 0.5);
-    hot += streak * 0.9 * swell;
-    absorb += streak * 1.3; tint += streak * 1.3 * CYAN;
-    // faint vertical companion — a soft cross glint
-    float vstreak = gauss(d.x, 0.008) * gauss(d.y, 0.28);
-    hot += vstreak * 0.6 * swell;
+    // headline legibility: keep the upper-left calm so the white title stays crisp
+    light *= mix(0.26, 1.0, smoothstep(0.30, 0.66, vUv.x));
 
-    // ---- ghost chain: saturated colored artefacts marching along the flare axis ----
-    for (int i = 0; i < 5; i++){
-      float t = (float(i) + 1.0) * 0.30 - 0.22;         // positions incl. past centre
-      vec2 gp = mix(src, vec2(0.5), t);
-      float gd = length((uv - gp) * asp);
-      vec3 gh = i == 0 ? RED : i == 1 ? CYAN : i == 2 ? GOLD : i == 3 ? RED : CYAN;
-      float ring = gauss(gd - 0.02 * float(i % 3 + 1), 0.014);
-      float disc = gauss(gd, 0.035);
-      float e = ring * 0.9 + disc * 0.6;
-      absorb += e; tint += e * gh;
-    }
+    // ---- REC red signal, lower-left — the ONE colour, pulsing at the intro's cadence ----
+    float rec = 0.5 + 0.5 * sin(uTime * (TAU / 1.8));
+    float rd  = length((uv - vec2(0.085, 0.12)) * asp);
+    vec3  recLight = RED * (gauss(rd, 0.011) * (0.9 + 0.5 * rec) + gauss(rd, 0.028) * 0.35 * rec);
 
-    // breathing swell across the whole colored field (never a strobe)
-    absorb *= 0.82 + 0.30 * breath;
+    col += light + recLight;
 
-    // the dominant hue of the light pooled here (weighted average)
-    vec3 hue = tint / max(absorb, 1e-4);
+    // ENTRANCE — the intro's white flood recedes as the projector ignites out of black
+    col = mix(vec3(1.0), col, uEntrance);
 
-    // envelopes: entrance flood-in, headline legibility, scroll-away fade
-    absorb *= uEntrance; hot *= uEntrance;
-    float leftMask = mix(0.05, 1.0, smoothstep(0.28, 0.72, vUv.x));  // left stays white
-    absorb *= leftMask; hot *= leftMask;
-    float leave = 1.0 - smoothstep(0.0, 0.85, uScroll);
-    absorb *= leave; hot *= leave;
+    // film grain — the texture of old film (visible on the dark), fades out on exit
+    float grain = hash21(vUv * vec2(640.0, 360.0) + fract(uTime) * 17.0) - 0.5;
+    col += grain * 0.03 * (1.0 - smoothstep(0.5, 1.0, uScroll));
 
-    // bright saturated LIGHT on white: lerp white -> hue, soft-saturating so it
-    // never muddies to dark no matter how much energy stacks. Hot cores stay
-    // additive (>1) so only they cross the bloom threshold.
-    float sat = 1.0 - exp(-absorb * 1.15);          // 0..1, never overshoots dark
-    vec3 col = mix(vec3(1.0), hue, sat * 0.92);
-    col += hot;
+    // EXIT — dissolve the whole frame toward the white site as the hero scrolls away
+    col = mix(col, vec3(1.0), smoothstep(0.5, 1.0, uScroll));
 
-    // whisper of film grain (kept tiny — a texture, never a strobe)
-    float grain = hash21(vUv * 800.0 + fract(uTime) * 13.0) - 0.5;
-    col += grain * 0.012;
-
-    col = clamp(col, 0.0, 8.0);                     // keep HDR headroom for bloom
+    col = clamp(col, 0.0, 8.0);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -279,7 +253,7 @@ export default function HeroScene({ scroll, introDone = true }: { scroll?: Scrol
     >
       <Canvas
         className="!absolute inset-0"
-        flat                         // NoToneMapping — #ffffff stays true white
+        flat                         // NoToneMapping — we author the tones directly
         linear                       // no sRGB re-encode — authored colors pass through
         dpr={[1, isMobile ? 1 : 1.75]}
         frameloop={reduce ? "demand" : "always"}
@@ -287,13 +261,13 @@ export default function HeroScene({ scroll, introDone = true }: { scroll?: Scrol
         camera={{ position: [0, 0, 1], fov: 50 }}
         onCreated={() => setReady(true)}
       >
-        <color attach="background" args={["#ffffff"]} />
+        <color attach="background" args={["#0b0b0d"]} />
 
         <LightField scroll={scroll} introDone={introDone} reduce={reduce} />
 
-        {/* minimal stack: only the HDR cores (>1) bloom; CA fringes the colored edges */}
+        {/* bloom makes the beam + white-hot lamp glow against the dark theatre */}
         <EffectComposer>
-          <Bloom mipmapBlur intensity={1.15} luminanceThreshold={1.0} luminanceSmoothing={0.25} radius={0.75} />
+          <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.55} luminanceSmoothing={0.3} radius={0.7} />
           <ChromaticAberration
             blendFunction={BlendFunction.NORMAL}
             offset={caOffset}

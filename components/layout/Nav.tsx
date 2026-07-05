@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { NAV, SITE } from "@/lib/content";
@@ -10,6 +11,10 @@ import { cn } from "@/lib/utils";
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  // the homepage hero is a DARK projection — the nav rides light over it until you
+  // scroll into the white content below (or open the mobile menu)
+  const overHero = pathname === "/" && !scrolled && !open;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -38,7 +43,7 @@ export default function Nav() {
         <nav className="shell flex h-[var(--nav-h)] items-center justify-between">
           <Link href="/" className="group flex items-center gap-2" data-cursor>
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-signal transition-transform duration-500 group-hover:scale-150" />
-            <span className="text-[1.15rem] font-medium lowercase tracking-tight">
+            <span className={cn("text-[1.15rem] font-medium lowercase tracking-tight transition-colors duration-500", overHero && "text-paper")}>
               {SITE.name.toLowerCase()}
             </span>
             <span className="label !text-[0.55rem] !tracking-[0.3em] text-ash">IE</span>
@@ -50,7 +55,10 @@ export default function Nav() {
                 <Link
                   href={l.href}
                   data-cursor
-                  className="relative px-3 py-2 text-[0.85rem] text-graphite transition-colors duration-300 hover:text-ink"
+                  className={cn(
+                    "relative px-3 py-2 text-[0.85rem] transition-colors duration-300",
+                    overHero ? "text-paper/70 hover:text-paper" : "text-graphite hover:text-ink",
+                  )}
                 >
                   {l.label}
                 </Link>
@@ -62,14 +70,20 @@ export default function Nav() {
             <Link
               href="/login"
               data-cursor
-              className="hidden px-3 py-2 text-[0.85rem] text-graphite transition-colors hover:text-ink sm:block"
+              className={cn(
+                "hidden px-3 py-2 text-[0.85rem] transition-colors sm:block",
+                overHero ? "text-paper/70 hover:text-paper" : "text-graphite hover:text-ink",
+              )}
             >
               Log in
             </Link>
             <Link
               href="/join"
               data-cursor
-              className="hidden rounded-[var(--radius)] bg-ink px-4 py-2 text-[0.85rem] font-medium text-paper transition-colors duration-500 hover:bg-signal sm:inline-flex"
+              className={cn(
+                "hidden rounded-[var(--radius)] px-4 py-2 text-[0.85rem] font-medium transition-colors duration-500 sm:inline-flex",
+                overHero ? "bg-paper text-ink hover:bg-signal hover:text-paper" : "bg-ink text-paper hover:bg-signal",
+              )}
             >
               Join
             </Link>
@@ -80,8 +94,8 @@ export default function Nav() {
               data-cursor
             >
               <div className="flex flex-col gap-1.5">
-                <span className={cn("h-px w-6 bg-ink transition-transform", open && "translate-y-[3px] rotate-45")} />
-                <span className={cn("h-px w-6 bg-ink transition-transform", open && "-translate-y-[3px] -rotate-45")} />
+                <span className={cn("h-px w-6 transition-transform", overHero ? "bg-paper" : "bg-ink", open && "translate-y-[3px] rotate-45")} />
+                <span className={cn("h-px w-6 transition-transform", overHero ? "bg-paper" : "bg-ink", open && "-translate-y-[3px] -rotate-45")} />
               </div>
             </button>
           </div>
