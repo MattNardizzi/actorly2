@@ -1,10 +1,14 @@
 "use client";
 
 import { useRef } from "react";
+import dynamic from "next/dynamic";
 import { motion, useScroll, useTransform, useMotionValue, useSpring } from "motion/react";
 import Link from "next/link";
 import { EASE } from "@/lib/motion";
 import { SITE } from "@/lib/content";
+
+// WebGL depth layer — client-only (Three.js has no server render).
+const HeroScene = dynamic(() => import("@/components/home/HeroScene"), { ssr: false });
 
 const PLATES = [
   { name: "A. BRENNAN", role: "LEAD · F", tc: "00:14:22", grad: "from-[#d8d6cf] to-[#b7b5ac]", x: "-30vw", y: "-14vh", r: -7, d: 6 },
@@ -40,10 +44,15 @@ export default function Hero({ introDone }: { introDone: boolean }) {
       onMouseMove={onMove}
       className="stage relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-[var(--gutter)] pt-[var(--nav-h)]"
     >
+      {/* WebGL film-cell depth field */}
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <HeroScene />
+      </div>
+
       {/* soft spotlight wash */}
       <div
-        className="pointer-events-none absolute inset-0"
-        style={{ background: "radial-gradient(60% 55% at 50% 42%, rgba(255,255,255,0.9), rgba(246,245,241,0) 70%)" }}
+        className="pointer-events-none absolute inset-0 z-[1]"
+        style={{ background: "radial-gradient(60% 55% at 50% 42%, rgba(246,245,241,0.86), rgba(246,245,241,0) 70%)" }}
       />
 
       {/* floating casting-slate plates (parallax depth) */}
