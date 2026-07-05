@@ -9,7 +9,7 @@
 
 @theme {
   /* — Palette: monochrome + one cinematic signal — */
-  --color-paper: #f6f5f1;        /* warm film-white, not clinical #fff */
+  --color-paper: #ffffff;        /* STARK WHITE — the mandate */
   --color-paper-pure: #ffffff;   /* true white for cards/lifts */
   --color-ink: #0b0b0c;          /* near-black */
   --color-ink-2: #16161a;
@@ -131,6 +131,27 @@ html { scrollbar-width: none; }
 
 /* — Utility: perspective stage for 3D tilts — */
 .stage { perspective: 1400px; transform-style: preserve-3d; }
+
+/* — Shared cinematic animation keyframes (reduced-motion auto-disables these) — */
+@keyframes reel-spin { to { transform: rotate(360deg); } }
+@keyframes reel-spin-rev { to { transform: rotate(-360deg); } }
+@keyframes film-run-x { to { transform: translateX(-50%); } }
+@keyframes film-run-y { to { transform: translateY(-33.333%); } }
+@keyframes light-flicker {
+  0%, 100% { opacity: 0.9; }
+  20% { opacity: 0.97; }
+  50% { opacity: 0.85; }
+  70% { opacity: 1; }
+  85% { opacity: 0.93; }
+}
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes develop-in {
+  from { filter: blur(12px); opacity: 0; }
+  to { filter: blur(0); opacity: 1; }
+}
 
 /* — prefers-reduced-motion: honor it everywhere — */
 @media (prefers-reduced-motion: reduce) {

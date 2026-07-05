@@ -1,20 +1,25 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
-import { motion, useInView } from "motion/react";
-import { EASE } from "@/lib/motion";
+import { useRef, useEffect, createElement, type ReactNode } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 /**
- * Reveal primitives driven by the `useInView` hook rather than `whileInView`.
+ * Reveal primitives driven by GSAP ScrollTrigger (not IntersectionObserver).
  *
- * `whileInView` sets up its IntersectionObserver during render, which can miss
- * the initial observation for elements already on-screen at hydration (a known
- * framer-motion SSR race) — leaving above-the-fold headings stuck in their
- * hidden state. `useInView` creates the observer in an effect after mount, so
- * it reliably reports elements that are already visible.
+ * ScrollTrigger is wired to Lenis in SmoothScroll (lenis.on('scroll',
+ * ScrollTrigger.update)), so it fires on every scroll frame — including
+ * programmatic scrollTo — which makes reveals reliable with inertia scrolling
+ * and testable in headless previews. Reduced-motion shows everything at once.
  */
 
-const VIEWPORT = { once: true, amount: 0.2 } as const;
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
+
+const START = "top 86%";
+const prefersReduce = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function Reveal({
   children,
@@ -29,26 +34,29 @@ export function Reveal({
   y?: number;
   as?: "div" | "section" | "li" | "span";
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, VIEWPORT);
-  const MotionTag = motion[as] as typeof motion.div;
-  return (
-    <MotionTag
-      ref={ref}
-      className={className}
-      initial={{ opacity: 0, y }}
-      animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y }}
-      transition={{ duration: 0.9, ease: EASE.film, delay }}
-    >
-      {children}
-    </MotionTag>
-  );
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (prefersReduce()) {
+      gsap.set(el, { opacity: 1, y: 0 });
+      return;
+    }
+    gsap.set(el, { opacity: 0, y });
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: START,
+      once: true,
+      onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out", delay }),
+    });
+    return () => st.kill();
+  }, [delay, y]);
+
+  return createElement(as, { ref, className, style: { opacity: 0 } }, children);
 }
 
-/**
- * Masked line reveal — each line rises from a clipped baseline once its wrapper
- * enters view. Pass an array of lines; they stagger in order.
- */
+/** Masked line reveal — each line rises from a clipped baseline, staggered. */
 export function MaskLines({
   lines,
   className,
@@ -63,21 +71,78 @@ export function MaskLines({
   stagger?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, VIEWPORT);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const spans = el.querySelectorAll<HTMLElement>(".ml-line");
+    if (prefersReduce()) {
+      gsap.set(spans, { yPercent: 0 });
+      return;
+    }
+    gsap.set(spans, { yPercent: 118 });
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: START,
+      once: true,
+      onEnter: () =>
+        gsap.to(spans, { yPercent: 0, duration: 1.05, ease: "power4.out", stagger, delay }),
+    });
+    return () => st.kill();
+  }, [delay, stagger, lines.length]);
+
   return (
     <span ref={ref} className={`block ${className ?? ""}`}>
       {lines.map((line, i) => (
         <span key={i} className="block overflow-hidden">
-          <motion.span
-            className={`block ${lineClassName ?? ""}`}
-            initial={{ y: "118%" }}
-            animate={inView ? { y: "0%" } : { y: "118%" }}
-            transition={{ duration: 1.05, ease: EASE.film, delay: delay + i * stagger }}
-          >
+          <span className={`ml-line block ${lineClassName ?? ""}`} style={{ display: "block", transform: "translateY(118%)" }}>
             {line}
-          </motion.span>
+          </span>
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * A staggered reveal container. Its DIRECT children animate up in sequence when
+ * the container scrolls into view. Children are plain elements (no framer
+ * variants needed).
+ */
+export function RevealStagger({
+  children,
+  className,
+  stagger = 0.06,
+  y = 20,
+}: {
+  children: ReactNode;
+  className?: string;
+  stagger?: number;
+  y?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const kids = el.children;
+    if (prefersReduce()) {
+      gsap.set(kids, { opacity: 1, y: 0 });
+      return;
+    }
+    gsap.set(kids, { opacity: 0, y });
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: "top 84%",
+      once: true,
+      onEnter: () => gsap.to(kids, { opacity: 1, y: 0, duration: 0.75, ease: "power3.out", stagger }),
+    });
+    return () => st.kill();
+  }, [stagger, y]);
+
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
   );
 }

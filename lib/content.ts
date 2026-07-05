@@ -255,6 +255,26 @@ export const TESTIMONIALS = [
   },
 ] as const;
 
+/* — Casting roster: names for portrait grids / film strips (placeholder faces) — */
+export const CASTING_ROSTER = [
+  { name: "A. Brennan", role: "Lead", age: "20s", tc: "00:14:22" },
+  { name: "C. Doyle", role: "Support", age: "30s", tc: "00:02:09" },
+  { name: "N. Kelly", role: "Voice", age: "40s", tc: "00:41:57" },
+  { name: "S. Ó Riain", role: "Lead", age: "20s", tc: "00:07:33" },
+  { name: "M. Walsh", role: "Featured", age: "50s", tc: "00:22:14" },
+  { name: "R. Byrne", role: "Support", age: "30s", tc: "00:11:03" },
+  { name: "L. Nolan", role: "Lead", age: "teen", tc: "00:31:48" },
+  { name: "F. Gallagher", role: "Character", age: "60s", tc: "00:05:52" },
+  { name: "E. Murphy", role: "Voice", age: "20s", tc: "00:18:37" },
+  { name: "D. Fitzgerald", role: "Support", age: "40s", tc: "00:09:19" },
+  { name: "T. Quinn", role: "Lead", age: "30s", tc: "00:27:41" },
+  { name: "G. Hughes", role: "Featured", age: "20s", tc: "00:03:26" },
+] as const;
+
+export function rosterCard(i: number) {
+  return CASTING_ROSTER[i % CASTING_ROSTER.length];
+}
+
 /* — FAQ (derived from concept mechanics) — */
 export const FAQ = [
   {

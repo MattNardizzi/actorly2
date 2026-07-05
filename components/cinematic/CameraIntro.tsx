@@ -116,7 +116,7 @@ export default function CameraIntro({ onDone }: { onDone: () => void }) {
         .to(q(".flash"), { opacity: 0, duration: 0.4 }, "open+=0.16")
         .fromTo(q(".iris"), { scale: 0 }, { scale: 46, duration: 0.95, ease: "power3.inOut" }, "open+=0.12")
         .to(q(".hud, .camera"), { autoAlpha: 0, duration: 0.4 }, "open+=0.4")
-        .to(q(".scene"), { backgroundColor: "#f6f5f1", duration: 0.3 }, "open+=0.7");
+        .to(q(".scene"), { backgroundColor: "#ffffff", duration: 0.3 }, "open+=0.7");
 
       skipRef.current = () => {
         tl.pause();
@@ -141,11 +141,11 @@ export default function CameraIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <div ref={root} className="fixed inset-0 z-[10000] overflow-hidden" aria-hidden>
-      <div className="scene absolute inset-0 flex items-center justify-center bg-[#0b0b0c] text-[#f6f5f1]">
+      <div className="scene absolute inset-0 flex items-center justify-center bg-[#0b0b0c] text-[#ffffff]">
         <FilmStrip side="left" />
         <FilmStrip side="right" />
 
-        <div className="hud pointer-events-none absolute inset-0 font-mono text-[0.62rem] uppercase tracking-[0.28em] text-[#f6f5f1]/70">
+        <div className="hud pointer-events-none absolute inset-0 font-mono text-[0.62rem] uppercase tracking-[0.28em] text-[#ffffff]/70">
           <div className="absolute left-6 top-6">Actorly · Reel 01</div>
           <div className="absolute right-6 top-6">Dublin · 24 FPS</div>
           <div className="absolute bottom-6 left-6 flex items-center gap-2">
@@ -161,12 +161,12 @@ export default function CameraIntro({ onDone }: { onDone: () => void }) {
             <VintageCamera />
             <div className="pointer-events-none absolute left-1/2 top-1/2 flex h-[168px] w-[168px] -translate-x-1/2 -translate-y-1/2 items-center justify-center">
               <svg className="sweep absolute h-[168px] w-[168px]" viewBox="0 0 168 168">
-                <line x1="84" y1="84" x2="84" y2="8" stroke="#f6f5f1" strokeWidth="1.5" opacity="0.7" />
+                <line x1="84" y1="84" x2="84" y2="8" stroke="#ffffff" strokeWidth="1.5" opacity="0.7" />
               </svg>
               <svg className="absolute h-[168px] w-[168px]" viewBox="0 0 168 168">
-                <line x1="84" y1="0" x2="84" y2="168" stroke="#f6f5f1" strokeWidth="0.75" opacity="0.25" />
-                <line x1="0" y1="84" x2="168" y2="84" stroke="#f6f5f1" strokeWidth="0.75" opacity="0.25" />
-                <circle cx="84" cy="84" r="60" fill="none" stroke="#f6f5f1" strokeWidth="0.75" opacity="0.35" />
+                <line x1="84" y1="0" x2="84" y2="168" stroke="#ffffff" strokeWidth="0.75" opacity="0.25" />
+                <line x1="0" y1="84" x2="168" y2="84" stroke="#ffffff" strokeWidth="0.75" opacity="0.25" />
+                <circle cx="84" cy="84" r="60" fill="none" stroke="#ffffff" strokeWidth="0.75" opacity="0.35" />
               </svg>
               {["3", "2", "1"].map((n) => (
                 <div key={n} className="num absolute font-display text-[5.5rem] leading-none" style={{ opacity: 0 }}>
@@ -185,12 +185,12 @@ export default function CameraIntro({ onDone }: { onDone: () => void }) {
                   />
                 ))}
               </svg>
-              <div className="iris absolute h-10 w-10 rounded-full bg-[#f6f5f1]" style={{ transform: "scale(0)" }} />
+              <div className="iris absolute h-10 w-10 rounded-full bg-[#ffffff]" style={{ transform: "scale(0)" }} />
             </div>
           </div>
         </div>
 
-        <div className="flash pointer-events-none absolute inset-0 bg-[#f6f5f1]" style={{ opacity: 0 }} />
+        <div className="flash pointer-events-none absolute inset-0 bg-[#ffffff]" style={{ opacity: 0 }} />
         <div
           className="vignette pointer-events-none absolute inset-0"
           style={{ opacity: 0.35, boxShadow: "inset 0 0 240px 80px rgba(0,0,0,0.9)" }}
@@ -199,7 +199,7 @@ export default function CameraIntro({ onDone }: { onDone: () => void }) {
 
       <button
         onClick={() => skipRef.current()}
-        className="absolute bottom-6 left-1/2 z-[10001] -translate-x-1/2 font-mono text-[0.6rem] uppercase tracking-[0.3em] text-[#f6f5f1]/50 transition-colors hover:text-[#f6f5f1]"
+        className="absolute bottom-6 left-1/2 z-[10001] -translate-x-1/2 font-mono text-[0.6rem] uppercase tracking-[0.3em] text-[#ffffff]/50 transition-colors hover:text-[#ffffff]"
       >
         Skip →
       </button>
@@ -212,7 +212,7 @@ function FilmStrip({ side }: { side: "left" | "right" }) {
     <div className={`absolute top-0 h-full w-14 ${side === "left" ? "left-0" : "right-0"} overflow-hidden opacity-70`}>
       <div className="absolute inset-x-0 -top-1/2 flex flex-col gap-4" style={{ animation: "sprocket 1.4s linear infinite" }}>
         {Array.from({ length: 40 }).map((_, i) => (
-          <span key={i} className="mx-auto h-6 w-6 rounded-[3px] border border-[#f6f5f1]/25 bg-[#f6f5f1]/[0.06]" />
+          <span key={i} className="mx-auto h-6 w-6 rounded-[3px] border border-[#ffffff]/25 bg-[#ffffff]/[0.06]" />
         ))}
       </div>
       <style>{`@keyframes sprocket { to { transform: translateY(40px); } }`}</style>

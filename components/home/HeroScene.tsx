@@ -2,88 +2,74 @@
 
 import { useRef, useMemo } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, RoundedBox } from "@react-three/drei";
+import { MeshDistortMaterial, ContactShadows, Float } from "@react-three/drei";
 import * as THREE from "three";
 
 /**
- * igloo.inc-grade depth for the hero — a loose cloud of thin "film cells"
- * suspended in 3D, drifting and catching a soft key light, parallaxing to the
- * pointer and dissolving into the paper-white via matched fog. Monochrome,
- * subtle, and capped for performance. Rendered client-only (see Hero.tsx).
+ * igloo.inc-grade hero object — a smooth, glossy "ink drop / lens" that slowly
+ * rotates and gently undulates (never flickers), drifting with the pointer and
+ * floating over a soft contact shadow on the stark-white floor. All motion is
+ * continuous and eased; nothing flashes.
  */
 
-const PAPER = "#f6f5f1";
+function InkDrop() {
+  const spin = useRef<THREE.Mesh>(null);
+  const parallax = useRef<THREE.Group>(null);
+  const { size } = useThree();
+  // push the drop to the right on wide screens (headline keeps the left);
+  // on mobile, drop it to the lower third so it never sits behind the text
+  const wide = size.width > 1024;
+  const offsetX = wide ? 1.7 : 0;
+  const offsetY = wide ? 0.1 : -2.1;
 
-const CELLS = [
-  { p: [-3.1, 1.4, -1], r: [0.1, 0.3, 0.08], s: 1.0, speed: 1.1, rot: 0.4 },
-  { p: [3.0, 1.9, -2.4], r: [-0.15, -0.35, -0.1], s: 1.25, speed: 0.9, rot: 0.6 },
-  { p: [-3.6, -1.6, -1.8], r: [0.2, 0.4, 0.12], s: 1.1, speed: 1.3, rot: 0.5 },
-  { p: [3.5, -1.2, -1.2], r: [-0.1, 0.2, -0.08], s: 0.9, speed: 1.0, rot: 0.7 },
-  { p: [-1.4, 2.6, -3.2], r: [0.05, -0.2, 0.05], s: 0.8, speed: 1.4, rot: 0.3 },
-  { p: [1.6, -2.7, -2.8], r: [-0.2, 0.3, -0.12], s: 0.85, speed: 1.15, rot: 0.55 },
-  { p: [0.2, 0.4, -4.5], r: [0.12, 0.1, 0.06], s: 1.5, speed: 0.7, rot: 0.35 },
-];
-
-function Cells() {
-  const group = useRef<THREE.Group>(null);
-  const { pointer } = useThree();
-
-  useFrame((_, dt) => {
-    if (!group.current) return;
-    // gentle pointer parallax — lerp toward target rotation
-    const tx = pointer.y * 0.12;
-    const ty = pointer.x * 0.18;
-    group.current.rotation.x += (tx - group.current.rotation.x) * Math.min(1, dt * 2);
-    group.current.rotation.y += (ty - group.current.rotation.y) * Math.min(1, dt * 2);
+  useFrame((state, dt) => {
+    if (spin.current) spin.current.rotation.y += dt * 0.12;
+    if (parallax.current) {
+      const tx = state.pointer.x * 0.35;
+      const ty = -state.pointer.y * 0.25;
+      parallax.current.rotation.y += (tx - parallax.current.rotation.y) * Math.min(1, dt * 1.4);
+      parallax.current.rotation.x += (ty - parallax.current.rotation.x) * Math.min(1, dt * 1.4);
+    }
   });
 
   return (
-    <group ref={group}>
-      {CELLS.map((c, i) => (
-        <Float
-          key={i}
-          speed={c.speed}
-          rotationIntensity={c.rot}
-          floatIntensity={0.9}
-          floatingRange={[-0.25, 0.25]}
-        >
-          <RoundedBox
-            args={[1.35 * c.s, 1.85 * c.s, 0.05]}
-            radius={0.04}
-            smoothness={4}
-            position={c.p as [number, number, number]}
-            rotation={c.r as [number, number, number]}
-          >
-            <meshStandardMaterial
-              color="#ffffff"
-              roughness={0.55}
-              metalness={0.05}
-              emissive="#ffffff"
-              emissiveIntensity={0.04}
-            />
-          </RoundedBox>
-        </Float>
+    <group ref={parallax} position={[offsetX, offsetY, 0]}>
+      <Float speed={1.1} rotationIntensity={0.25} floatIntensity={0.7}>
+        <mesh ref={spin}>
+          <icosahedronGeometry args={[1.5, 64]} />
+          <MeshDistortMaterial color="#141418" roughness={0.26} metalness={0.35} distort={0.3} speed={1.1} />
+        </mesh>
+      </Float>
+
+      {/* faint satellite droplets for depth */}
+      {[
+        { p: [-2.4, 1.5, -2], s: 0.28 },
+        { p: [2.6, -1.4, -1.6], s: 0.2 },
+        { p: [-1.6, -1.8, -2.4], s: 0.16 },
+      ].map((d, i) => (
+        <mesh key={i} position={d.p as [number, number, number]}>
+          <sphereGeometry args={[d.s, 32, 32]} />
+          <meshStandardMaterial color="#c9c8c2" roughness={0.6} metalness={0} />
+        </mesh>
       ))}
     </group>
   );
 }
 
 export default function HeroScene() {
-  const dpr = useMemo<[number, number]>(() => [1, 1.6], []);
+  const dpr = useMemo<[number, number]>(() => [1, 1.8], []);
   return (
     <Canvas
       className="!absolute inset-0"
       dpr={dpr}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      camera={{ position: [0, 0, 6], fov: 42 }}
-      onCreated={({ scene }) => {
-        scene.fog = new THREE.Fog(PAPER, 6, 12);
-      }}
+      camera={{ position: [0, 0, 5.5], fov: 42 }}
     >
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[4, 6, 5]} intensity={1.4} />
-      <directionalLight position={[-6, -2, 2]} intensity={0.35} color="#d9d7cf" />
-      <Cells />
+      <ambientLight intensity={0.55} />
+      <directionalLight position={[4, 5, 5]} intensity={2.1} />
+      <directionalLight position={[-5, -1, -3]} intensity={0.5} color="#9aa8ff" />
+      <InkDrop />
+      <ContactShadows position={[0, -1.9, 0]} opacity={0.32} scale={12} blur={2.8} far={4} color="#0b0b0c" />
     </Canvas>
   );
 }

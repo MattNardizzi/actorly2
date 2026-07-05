@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
 import CameraIntro from "@/components/cinematic/CameraIntro";
 import Hero from "@/components/home/Hero";
+import HeroCamera from "@/components/home/HeroCamera";
 import Marquee from "@/components/cinematic/Marquee";
-import { Reveal, MaskLines } from "@/components/cinematic/Reveal";
-import { EASE, inView } from "@/lib/motion";
+import FilmStripBand from "@/components/cinematic/FilmStripBand";
+import PortraitFrame from "@/components/cinematic/PortraitFrame";
+import { Reveal, MaskLines, RevealStagger } from "@/components/cinematic/Reveal";
+import { CASTING_ROSTER } from "@/lib/content";
 import {
   JOB_CATEGORIES,
   SEARCH_ATTRIBUTES,
@@ -62,6 +64,68 @@ export default function Home() {
               </p>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      {/* — The Register: a contact sheet of real faces — */}
+      <section className="shell pb-8 md:pb-16">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <Reveal>
+              <p className="label">The Register</p>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <h2 className="mt-4 max-w-[20ch] font-display text-h2 leading-[1] tracking-tight">
+                Ireland&rsquo;s actors, on the record.
+              </h2>
+            </Reveal>
+          </div>
+          <Reveal delay={0.1} className="hidden sm:block">
+            <Link href="/for-casting-directors" data-cursor className="group inline-flex items-center gap-2 text-[0.9rem] font-medium text-ink">
+              Browse the register
+              <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+            </Link>
+          </Reveal>
+        </div>
+        <RevealStagger className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" stagger={0.05}>
+          {CASTING_ROSTER.map((c, i) => (
+            <div key={c.name}>
+              <PortraitFrame name={c.name} role={c.role} age={c.age} tc={c.tc} seed={i + 1} index={i} />
+            </div>
+          ))}
+        </RevealStagger>
+      </section>
+
+      {/* — Roll camera: the old-school camera, running — */}
+      <section className="relative overflow-hidden border-y border-line">
+        <div className="shell grid items-center gap-8 py-20 md:py-28 lg:grid-cols-2">
+          <div>
+            <Reveal>
+              <p className="label">Roll Camera</p>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <h2 className="mt-4 max-w-[16ch] font-display text-h2 leading-[1] tracking-tight">
+                Made by people who love the craft.
+              </h2>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <p className="mt-6 max-w-[44ch] text-lead text-graphite">
+                Actorly is built for the Irish screen — a tool that treats a headshot like a title
+                card and a self-tape like a scene. Lights, camera, cast.
+              </p>
+            </Reveal>
+            <Reveal delay={0.15} className="mt-10 flex flex-wrap gap-3">
+              <Link href="/join?role=actor" data-cursor className="rounded-[var(--radius)] bg-ink px-7 py-3.5 text-[0.9rem] font-medium text-paper transition-colors duration-500 hover:bg-signal">
+                Join the register
+              </Link>
+              <Link href="/instacast" data-cursor className="rounded-[var(--radius)] border border-ink/20 px-7 py-3.5 text-[0.9rem] font-medium text-ink transition-colors duration-500 hover:border-ink hover:bg-ink hover:text-paper">
+                See Instacast
+              </Link>
+            </Reveal>
+          </div>
+          <Reveal delay={0.1} className="flex items-center justify-center">
+            <HeroCamera className="h-auto w-full max-w-[520px]" />
+          </Reveal>
         </div>
       </section>
 
@@ -123,6 +187,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* — Film-strip divider — */}
+      <FilmStripBand label="Now Casting · Ireland" speed={70} />
+
       {/* — Searchable by (cosmos-style grid) — */}
       <section className="shell py-28 md:py-40">
         <Reveal>
@@ -133,24 +200,17 @@ export default function Home() {
             Every actor, filtered to the one you need.
           </h2>
         </Reveal>
-        <motion.ul
-          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.03 } } }}
-          initial="hidden"
-          whileInView="show"
-          viewport={inView}
-          className="mt-14 flex flex-wrap gap-2.5"
-        >
+        <RevealStagger className="mt-14 flex flex-wrap gap-2.5" stagger={0.03}>
           {SEARCH_ATTRIBUTES.map((a) => (
-            <motion.li
+            <span
               key={a.label}
-              variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE.film } } }}
-              className="group cursor-default rounded-full border border-line px-5 py-2.5 text-[0.95rem] text-graphite transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-paper"
+              className="group inline-flex cursor-default rounded-full border border-line px-5 py-2.5 text-[0.95rem] text-graphite transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-paper"
               data-cursor
             >
               {a.label}
-            </motion.li>
+            </span>
           ))}
-        </motion.ul>
+        </RevealStagger>
       </section>
 
       {/* — Stats — */}
