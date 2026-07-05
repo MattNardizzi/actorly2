@@ -11,10 +11,10 @@ import { cn } from "@/lib/utils";
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  // the homepage hero is a DARK projection — the nav rides light over it until you
-  // scroll into the white content below (or open the mobile menu)
-  const overHero = pathname === "/" && !scrolled && !open;
+  usePathname();
+  // the hero is now stark white (warm bokeh on ivory) — the nav rides dark over it
+  // like the rest of the site; no light-on-dark inversion needed
+  const overHero = false;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);

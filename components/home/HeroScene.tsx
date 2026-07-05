@@ -7,20 +7,19 @@ import { BlendFunction } from "postprocessing";
 import * as THREE from "three";
 
 /* ============================================================================
-   HERO — "THE LIGHT FINDS YOU"
-   Not an object — LIGHT is the hero. A full-bleed cinematic light field on
-   stark white: a slow searchlight sweeps the frame, anamorphic flares swell,
-   colored god-ray beams drift through flowing haze. The spotlight finding you
-   IS the concept — "Where actors are seen."
+   HERO — "THE LIGHTS COME UP"
+   A lens wide open on a film set, on STARK WHITE. Soft, warm, gel-toned bokeh
+   drifts across an ivory field and RACKS INTO FOCUS as the frame settles —
+   the focus-pull that finds its subject. "Where actors are seen."
 
-   Because bright/additive light is invisible on white, "light" reads as
-   SATURATED COLOR (brand red / warm gold / cool cyan) via Beer-Lambert
-   absorption (col = exp(-absorb)), while tiny HDR white-hot cores push >1 so
-   only THEY cross the bloom threshold — the white field itself never washes.
+   Physics inverted from the old (broken) additive-beam-on-black: here light is
+   translucent WARM TINT that darkens white into soft shadow-pools (real bokeh
+   over a bright field). Only the thin lens-RIM of each orb pushes past 1.0, so
+   bloom catches the rims while the white field itself never washes out.
 
-   Energy is biased right/centre so the left headline stays crisp. Smooth eased
-   motion only (never a strobe). prefers-reduced-motion freezes one composed
-   still. A direct continuation of CameraIntro's iris-flood-to-white.
+   Monochrome-warm discipline + exactly ONE restrained REC-red orb (the brand
+   signal). Energy biased right so the left headline stays crisp. Smooth eased
+   motion only. prefers-reduced-motion freezes one composed, in-focus still.
    ========================================================================== */
 
 type ScrollRef = { current: number };
@@ -38,7 +37,7 @@ function useReducedMotion() {
   return reduce;
 }
 
-/* — the fullscreen light-field shader — */
+/* — the fullscreen bokeh field shader — */
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -56,121 +55,128 @@ const fragmentShader = /* glsl */ `
   uniform float uAspect;
   uniform vec2  uPointer;   // -1..1, damped
   uniform float uScroll;    // 0 at top -> 1 as hero leaves
-  uniform float uEntrance;  // 0..1 eased, blooms the light out of the white flood
+  uniform float uFocus;     // 0 (wide, soft, unfocused) -> 1 (racked into focus)
 
-  // palette — a dark theatre lit by one warm projector beam + the REC-red signal
-  const vec3 RED  = vec3(0.902, 0.200, 0.161);  // #e63329 — the ONE signal (REC red)
-  const vec3 WARM = vec3(1.000, 0.905, 0.760);  // tungsten projector light
-  const vec3 INK  = vec3(0.043, 0.043, 0.052);  // #0b0b0d — theatre black
-  #define PI  3.14159265
-  #define TAU 6.28318530
+  #define N 16
+  #define PI 3.14159265
 
+  // palette — an ivory stage lit warm, with the ONE red signal
+  const vec3 FIELD = vec3(0.988, 0.984, 0.976);  // near-white ivory (the lit screen)
+  const vec3 WARM  = vec3(1.000, 0.855, 0.560);  // tungsten / amber gel
+  const vec3 IVORY = vec3(1.000, 0.955, 0.870);  // soft warm white
+  const vec3 RED   = vec3(0.902, 0.200, 0.161);  // #e63329 — REC red, the one signal
+
+  float hash11(float p){
+    p = fract(p * 0.1031);
+    p *= p + 33.33;
+    p *= p + p;
+    return fract(p);
+  }
   float hash21(vec2 p){
     p = fract(p * vec2(123.34, 345.45));
     p += dot(p, p + 34.345);
     return fract(p.x * p.y);
   }
-  float vnoise(vec2 p){
-    vec2 i = floor(p), f = fract(p);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-  }
-  float fbm(vec2 p){
-    float s = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++){ s += a * vnoise(p); p *= 2.02; a *= 0.5; }
-    return s;
-  }
-  float gauss(float x, float s){ return exp(-(x * x) / (2.0 * s * s)); }
 
   void main(){
     vec2 uv = vUv;
-
-    // slow scroll dolly — the frame eases + gently zooms as the hero leaves
-    vec2 cc = uv - 0.5;
-    cc *= 1.0 - uScroll * 0.12;
-    cc.y -= uScroll * 0.05;
-    uv = cc + 0.5;
-
     vec2 asp = vec2(uAspect, 1.0);
 
-    // ---- the dark THEATRE: an ink field with a soft vignette (the room) ----
-    float vig = smoothstep(1.30, 0.35, length((vUv - 0.5) * vec2(1.15, 1.0)));
-    vec3 col  = INK * (0.5 + 0.5 * vig);
+    // slow scroll dolly — the frame eases + gently drifts up as the hero leaves
+    vec2 cc = uv - 0.5;
+    cc *= 1.0 - uScroll * 0.10;
+    cc.y -= uScroll * 0.04;
+    uv = cc + 0.5;
 
-    // timing: slow breath + a gentle 24fps gate flicker (smooth — never a strobe)
-    float breath = 0.5 + 0.5 * sin(uTime * 0.2);
-    float swell  = 0.85 + 0.30 * breath;
-    float flick  = 0.86 + 0.14 * (0.5 + 0.5 * sin(uTime * 3.3)) * (0.55 + 0.45 * fbm(vec2(uTime * 5.0, 2.0)));
+    // breath — the set lights never sit perfectly still
+    float breath = 0.5 + 0.5 * sin(uTime * 0.35);
 
-    // ===== THE PROJECTION — a vintage projector throws its beam across the dark =====
-    vec2 lamp = vec2(1.06, 1.05);                          // the lens, off the top-right
-    lamp += uPointer * vec2(0.03, 0.02);
-    vec2  dl    = (uv - lamp) * asp;
-    float distL = length(dl);
-    float sway  = sin(uTime * 0.07) * 0.05;
-    vec2  axis  = normalize(vec2(-0.60 + sway, -1.0));     // fans down-and-left
-    float along = dot(dl, axis);
-    float perp  = length(dl - axis * max(along, 0.0));
+    vec3  tint = vec3(0.0);   // premultiplied translucent disc colour
+    float cover = 0.0;        // total coverage (darkens the white base)
+    float rim  = 0.0;         // bright lens-edges (only these bloom)
 
-    float hw   = 0.05 + max(along, 0.0) * 0.5;             // cone widens with throw
-    float cone = smoothstep(hw, hw * 0.3, perp);           // the shaft body
-    float core = gauss(perp, hw * 0.5);                    // bright core down the axis
-    float lenf = smoothstep(-0.05, 0.10, along) * (0.35 + 0.65 * exp(-max(along, 0.0) * 0.7));
-    float haze = 0.6 + 0.4 * fbm(uv * asp * 3.0 + vec2(uTime * 0.03, 0.0));
-    float stri = 0.82 + 0.18 * sin(perp * 15.0 + along * 3.0 - uTime * 0.4);
-    float beam = (cone * 0.5 + core * 0.9) * lenf * haze * stri;
+    // ---- the bokeh: warm out-of-focus lens discs, racking into focus ----
+    for (int i = 0; i < N; i++){
+      float fi = float(i);
+      float rx = hash11(fi * 1.37 + 0.11);
+      float ry = hash11(fi * 2.71 + 3.10);
+      float rr = hash11(fi * 3.93 + 1.70);   // size roll
+      float rc = hash11(fi * 5.19 + 0.50);   // colour roll
+      float rb = hash11(fi * 7.77 + 2.20);   // brightness roll
 
-    // all the ADDED light — collected so we can dim it in the headline zone
-    vec3 light = vec3(0.0);
-    light += WARM * beam * 1.2 * swell * flick;            // the visible warm shaft
+      // resting position — biased right & vertically spread (left stays clean)
+      vec2 p = vec2(0.34 + rx * 0.80, 0.06 + ry * 0.94);
 
-    // dust drifting in the beam (bright specks, only where the light is)
-    float dust  = fbm(uv * asp * 12.0 + vec2(-uTime * 0.05, uTime * 0.06));
-    float motes = smoothstep(0.70, 0.97, dust) * (cone * 0.6 + core) * lenf * flick;
-    light += WARM * motes * 1.5;
+      // slow independent drift + gentle parallax (big discs lead)
+      float t = uTime * 0.045;
+      p.x += 0.035 * sin(t * 6.2831 + fi * 1.7);
+      p.y += 0.030 * cos(t * 5.0000 + fi * 2.3);
+      p += uPointer * (0.015 + rr * 0.035);
 
-    // the lamp bulb (white-hot -> blooms) + anamorphic lens streak
-    light += vec3(1.0) * gauss(distL, 0.06) * (2.2 + 1.0 * swell) * flick;
-    light += WARM * gauss(dl.y, 0.010) * gauss(dl.x, 0.6) * (1.2 + 0.5 * swell) * flick;
+      // radius: a few big + soft, many small — racks from wide-open to resting
+      float baseR = mix(0.04, 0.32, rr * rr);
+      float R = baseR * mix(2.2, 1.0, uFocus);
 
-    // where the beam LANDS — a soft warm pool on the screen (lower-centre)
-    light += WARM * gauss(along - 1.4, 0.5) * gauss(perp, 0.42) * 0.28 * flick;
+      vec2  d    = (uv - p) * asp;
+      float dist = length(d);
 
-    // headline legibility: keep the upper-left calm so the white title stays crisp
-    light *= mix(0.26, 1.0, smoothstep(0.30, 0.66, vUv.x));
+      // small discs read crisp, big discs read soft — a depth cue
+      float k    = mix(0.88, 0.64, rr);
+      float body = smoothstep(R, R * k, dist);
+      // the bright edge-ring — the unmistakable lens-bokeh tell
+      float ring = smoothstep(R * 0.85, R * 0.98, dist) *
+                   (1.0 - smoothstep(R * 0.98, R * 1.05, dist));
 
-    // ---- REC red signal, lower-left — the ONE colour, pulsing at the intro's cadence ----
-    float rec = 0.5 + 0.5 * sin(uTime * (TAU / 1.8));
-    float rd  = length((uv - vec2(0.085, 0.12)) * asp);
-    vec3  recLight = RED * (gauss(rd, 0.011) * (0.9 + 0.5 * rec) + gauss(rd, 0.028) * 0.35 * rec);
+      float bright = 0.5 + 0.5 * rb;
+      // fainter when wide-open/unfocused, firming as it racks in
+      float a = body * mix(0.05, 0.17, uFocus) * bright;
 
-    col += light + recLight;
+      vec3 c = mix(WARM, IVORY, rc * 0.65);
+      tint  += c * a;
+      cover += a;
+      rim   += ring * (0.55 + 0.9 * rb) * mix(0.12, 0.75, uFocus) * (0.85 + 0.15 * breath);
+    }
 
-    // ENTRANCE — the intro's white flood recedes as the projector ignites out of black
-    col = mix(vec3(1.0), col, uEntrance);
+    // ---- composite the warm bokeh OVER the white field (over-operator) ----
+    float A = clamp(cover, 0.0, 0.84);
+    vec3 col = FIELD * (1.0 - A) + tint;        // tint is premultiplied warm shading
+    col += mix(WARM, vec3(1.0), 0.20) * rim;    // bright lens-rims (some push >1 -> bloom)
 
-    // film grain — the texture of old film (visible on the dark), fades out on exit
-    float grain = hash21(vUv * vec2(640.0, 360.0) + fract(uTime) * 17.0) - 0.5;
-    col += grain * 0.03 * (1.0 - smoothstep(0.5, 1.0, uScroll));
+    // ---- the ONE red signal — a small gelled orb, lower-left, softly pulsing ----
+    float rec = 0.5 + 0.5 * sin(uTime * (PI * 2.0 / 2.4));
+    float rd  = length((uv - vec2(0.11, 0.16)) * asp);
+    float rBody = smoothstep(0.055, 0.0, rd);
+    col = mix(col, RED, rBody * 0.10 * (0.7 + 0.3 * rec));         // faint red tint
+    col += RED * smoothstep(0.020, 0.006, rd) * (0.35 + 0.35 * rec); // hot core -> blooms
 
-    // EXIT — dissolve the whole frame toward the white site as the hero scrolls away
-    col = mix(col, vec3(1.0), smoothstep(0.5, 1.0, uScroll));
+    // ---- a soft warm vignette — the frame of the lens ----
+    float vig = smoothstep(1.25, 0.35, length((vUv - 0.5) * vec2(1.10, 1.0)));
+    col *= 0.965 + 0.035 * vig;
+    col = mix(col, col * IVORY, (1.0 - vig) * 0.30);   // edges warm slightly
 
-    col = clamp(col, 0.0, 8.0);
+    // keep the upper-left calm so the white headline stays crisp
+    float clear = smoothstep(0.28, 0.62, vUv.x);
+    col = mix(FIELD, col, mix(0.30, 1.0, clear));
+
+    // fine film grain (barely there on white — texture, not noise)
+    float grain = hash21(vUv * vec2(720.0, 405.0) + fract(uTime) * 19.0) - 0.5;
+    col += grain * 0.012 * (1.0 - smoothstep(0.5, 1.0, uScroll));
+
+    // EXIT — dissolve the frame to pure white as the hero scrolls away (seamless
+    // hand-off to the stark-white site below)
+    col = mix(col, vec3(1.0), smoothstep(0.45, 1.0, uScroll));
+
+    col = clamp(col, 0.0, 6.0);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
 /* ── the fullscreen quad + all animation (one cheap useFrame, zero per-frame alloc) ── */
-function LightField({ scroll, introDone, reduce }: { scroll?: ScrollRef; introDone: boolean; reduce: boolean }) {
+function BokehField({ scroll, introDone, reduce }: { scroll?: ScrollRef; introDone: boolean; reduce: boolean }) {
   const mat = useRef<THREE.ShaderMaterial>(null);
   const px = useRef(0);
   const py = useRef(0);
-  const ent = useRef(0);      // linear entrance progress (eased only for output)
+  const foc = useRef(0);      // linear focus progress (eased only for output)
   const posed = useRef(false);
 
   const uniforms = useMemo(
@@ -179,7 +185,7 @@ function LightField({ scroll, introDone, reduce }: { scroll?: ScrollRef; introDo
       uAspect: { value: 1 },
       uPointer: { value: new THREE.Vector2(0, 0) },
       uScroll: { value: 0 },
-      uEntrance: { value: 0 },
+      uFocus: { value: 0 },
     }),
     [],
   );
@@ -191,11 +197,11 @@ function LightField({ scroll, introDone, reduce }: { scroll?: ScrollRef; introDo
     if (!u) return;
     u.uAspect.value = state.size.width / Math.max(state.size.height, 1);
 
-    // reduced motion: compose one still frame, then hold
+    // reduced motion: compose one still, in-focus frame, then hold
     if (reduce) {
       if (!posed.current) {
-        u.uTime.value = 22.0;      // a hand-picked, well-composed still
-        u.uEntrance.value = 1;
+        u.uTime.value = 14.0;      // a hand-picked, well-composed still
+        u.uFocus.value = 1;
         u.uPointer.value.set(0, 0);
         posed.current = true;
       }
@@ -206,11 +212,11 @@ function LightField({ scroll, introDone, reduce }: { scroll?: ScrollRef; introDo
     const d = Math.min(dt, 1 / 30);   // clamp — a tab-return never jumps
     u.uTime.value += d;
 
-    // entrance — blooms the light out of the intro's white flood. Accumulate
-    // from the SAME dt as uTime (never mix clock sources) so it can't desync.
-    if (introDone) ent.current = Math.min(ent.current + d / 1.4, 1);
-    const e = ent.current;
-    u.uEntrance.value = e * e * (3.0 - 2.0 * e);          // smoothstep ease
+    // focus-pull — racks from wide-open/soft to resting focus once the intro is
+    // done. Accumulate from the SAME dt as uTime (never mix clock sources).
+    if (introDone) foc.current = Math.min(foc.current + d / 1.6, 1);
+    const e = foc.current;
+    u.uFocus.value = e * e * (3.0 - 2.0 * e);          // smoothstep ease
 
     // damped pointer parallax (clamped small so it never swings toward the text)
     px.current = THREE.MathUtils.damp(px.current, state.pointer.x, 3, d);
@@ -240,7 +246,7 @@ export default function HeroScene({ scroll, introDone = true }: { scroll?: Scrol
   const [ready, setReady] = useState(false);
   const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
   // vec2 uniform — must be a real Vector2 (array uploads NaN and blanks the pass)
-  const caOffset = useMemo(() => new THREE.Vector2(0.0011, 0.0011), []);
+  const caOffset = useMemo(() => new THREE.Vector2(0.0008, 0.0008), []);
 
   return (
     <div
@@ -261,18 +267,18 @@ export default function HeroScene({ scroll, introDone = true }: { scroll?: Scrol
         camera={{ position: [0, 0, 1], fov: 50 }}
         onCreated={() => setReady(true)}
       >
-        <color attach="background" args={["#0b0b0d"]} />
+        <color attach="background" args={["#ffffff"]} />
 
-        <LightField scroll={scroll} introDone={introDone} reduce={reduce} />
+        <BokehField scroll={scroll} introDone={introDone} reduce={reduce} />
 
-        {/* bloom makes the beam + white-hot lamp glow against the dark theatre */}
+        {/* bloom lifts ONLY the >1.0 lens-rims + red core — the white field stays put */}
         <EffectComposer>
-          <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.55} luminanceSmoothing={0.3} radius={0.7} />
+          <Bloom mipmapBlur intensity={0.7} luminanceThreshold={1.0} luminanceSmoothing={0.15} radius={0.72} />
           <ChromaticAberration
             blendFunction={BlendFunction.NORMAL}
             offset={caOffset}
             radialModulation={true}
-            modulationOffset={0.35}
+            modulationOffset={0.4}
           />
         </EffectComposer>
       </Canvas>
