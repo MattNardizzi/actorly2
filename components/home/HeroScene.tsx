@@ -114,7 +114,7 @@ const fragmentShader = /* glsl */ `
       p += uPointer * (0.015 + rr * 0.035);
 
       // radius: a few big + soft, many small — racks from wide-open to resting
-      float baseR = mix(0.04, 0.32, rr * rr);
+      float baseR = mix(0.05, 0.40, rr * rr);
       float R = baseR * mix(2.2, 1.0, uFocus);
 
       vec2  d    = (uv - p) * asp;
@@ -129,12 +129,12 @@ const fragmentShader = /* glsl */ `
 
       float bright = 0.5 + 0.5 * rb;
       // fainter when wide-open/unfocused, firming as it racks in
-      float a = body * mix(0.05, 0.17, uFocus) * bright;
+      float a = body * mix(0.08, 0.25, uFocus) * bright;
 
       vec3 c = mix(WARM, IVORY, rc * 0.65);
       tint  += c * a;
       cover += a;
-      rim   += ring * (0.55 + 0.9 * rb) * mix(0.12, 0.75, uFocus) * (0.85 + 0.15 * breath);
+      rim   += ring * (0.7 + 1.05 * rb) * mix(0.2, 1.05, uFocus) * (0.85 + 0.15 * breath);
     }
 
     // ---- composite the warm bokeh OVER the white field (over-operator) ----

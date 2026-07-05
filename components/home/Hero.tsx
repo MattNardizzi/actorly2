@@ -99,7 +99,9 @@ export default function Hero({ introDone }: { introDone: boolean }) {
             className="block h-6 w-px bg-ink/30"
           />
         </div>
-        <span className="label hidden sm:block">24 FPS · {SITE.domain}</span>
+        {/* the persistent FilmHUD (bottom-right) now owns the reel/fps/timecode
+            chrome — this invisible mirror just keeps "Scroll" centred. */}
+        <span aria-hidden className="label hidden select-none opacity-0 sm:block">Scene 01 — Opening</span>
       </motion.div>
     </section>
   );
