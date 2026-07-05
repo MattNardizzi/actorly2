@@ -1,10 +1,21 @@
 "use client";
 
-import { motion } from "motion/react";
-import type { ReactNode } from "react";
-import { EASE, inView } from "@/lib/motion";
+import { useRef, type ReactNode } from "react";
+import { motion, useInView } from "motion/react";
+import { EASE } from "@/lib/motion";
 
-/** Fade + lift a block into view once, on scroll. */
+/**
+ * Reveal primitives driven by the `useInView` hook rather than `whileInView`.
+ *
+ * `whileInView` sets up its IntersectionObserver during render, which can miss
+ * the initial observation for elements already on-screen at hydration (a known
+ * framer-motion SSR race) — leaving above-the-fold headings stuck in their
+ * hidden state. `useInView` creates the observer in an effect after mount, so
+ * it reliably reports elements that are already visible.
+ */
+
+const VIEWPORT = { once: true, amount: 0.2 } as const;
+
 export function Reveal({
   children,
   className,
@@ -18,13 +29,15 @@ export function Reveal({
   y?: number;
   as?: "div" | "section" | "li" | "span";
 }) {
-  const MotionTag = motion[as];
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, VIEWPORT);
+  const MotionTag = motion[as] as typeof motion.div;
   return (
     <MotionTag
+      ref={ref}
       className={className}
       initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={inView}
+      animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y }}
       transition={{ duration: 0.9, ease: EASE.film, delay }}
     >
       {children}
@@ -33,8 +46,8 @@ export function Reveal({
 }
 
 /**
- * Masked line reveal — text rises from a clipped baseline.
- * Pass an array of lines; each gets its own overflow-clip mask and stagger.
+ * Masked line reveal — each line rises from a clipped baseline once its wrapper
+ * enters view. Pass an array of lines; they stagger in order.
  */
 export function MaskLines({
   lines,
@@ -49,15 +62,16 @@ export function MaskLines({
   delay?: number;
   stagger?: number;
 }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, VIEWPORT);
   return (
-    <span className={className}>
+    <span ref={ref} className={`block ${className ?? ""}`}>
       {lines.map((line, i) => (
         <span key={i} className="block overflow-hidden">
           <motion.span
             className={`block ${lineClassName ?? ""}`}
             initial={{ y: "118%" }}
-            whileInView={{ y: "0%" }}
-            viewport={inView}
+            animate={inView ? { y: "0%" } : { y: "118%" }}
             transition={{ duration: 1.05, ease: EASE.film, delay: delay + i * stagger }}
           >
             {line}
