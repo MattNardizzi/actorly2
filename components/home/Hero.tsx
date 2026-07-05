@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import dynamic from "next/dynamic";
-import { motion, useScroll, useTransform } from "motion/react";
+import { motion, useScroll, useTransform, useMotionValueEvent } from "motion/react";
 import Link from "next/link";
 import { EASE } from "@/lib/motion";
 import { SITE } from "@/lib/content";
@@ -16,6 +16,13 @@ export default function Hero({ introDone }: { introDone: boolean }) {
   const y = useTransform(scrollYProgress, [0, 1], [0, -100]);
   const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
 
+  // Feed hero-scroll progress to the WebGL scene as a ref (no re-render) so the
+  // camera can dolly/rotate as the section leaves — Lenis stays the sole scroll owner.
+  const scrollRef = useRef(0);
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    scrollRef.current = v;
+  });
+
   const show = introDone;
 
   return (
@@ -23,9 +30,9 @@ export default function Hero({ introDone }: { introDone: boolean }) {
       ref={ref}
       className="relative flex min-h-dvh flex-col overflow-hidden bg-paper"
     >
-      {/* smooth WebGL "ink drop" — sits to the right on desktop, lower on mobile */}
+      {/* WebGL hero — the cinema camera revealed, right on desktop / lower on mobile */}
       <div className="pointer-events-none absolute inset-0 z-0">
-        <HeroScene />
+        <HeroScene scroll={scrollRef} introDone={introDone} />
       </div>
 
       {/* headline block (left) */}
