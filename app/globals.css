@@ -1,26 +1,143 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   ACTORLY — "THE CINEMATIC REGISTER"
+   Stark white canvas · silent-film theatricality · Swiss-modernist space
+   Influence: cosmos.so (editorial grid, infinite whitespace)
+            + igloo.inc (WebGL depth, scroll-driven motion)
+   ========================================================================== */
+
+@theme {
+  /* — Palette: monochrome + one cinematic signal — */
+  --color-paper: #f6f5f1;        /* warm film-white, not clinical #fff */
+  --color-paper-pure: #ffffff;   /* true white for cards/lifts */
+  --color-ink: #0b0b0c;          /* near-black */
+  --color-ink-2: #16161a;
+  --color-graphite: #55555c;     /* secondary text */
+  --color-ash: #8a8a90;          /* tertiary / captions */
+  --color-mist: #c9c8c2;         /* disabled / faint */
+  --color-line: rgba(11, 11, 12, 0.10);
+  --color-line-soft: rgba(11, 11, 12, 0.055);
+  --color-signal: #e63329;       /* REC-red — used ONLY for live/accent moments */
+  --color-signal-dim: #b8271f;
+
+  /* — Type families (wired to next/font in layout) — */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-instrument), Georgia, "Times New Roman", serif;
+
+  /* — Fluid type scale (min → max across 400–1600px) — */
+  --text-caption: clamp(0.68rem, 0.64rem + 0.15vw, 0.78rem);
+  --text-body: clamp(0.95rem, 0.9rem + 0.25vw, 1.075rem);
+  --text-lead: clamp(1.15rem, 1rem + 0.7vw, 1.6rem);
+  --text-h3: clamp(1.5rem, 1.1rem + 1.8vw, 2.6rem);
+  --text-h2: clamp(2.2rem, 1.4rem + 3.6vw, 4.5rem);
+  --text-h1: clamp(3rem, 1.2rem + 8vw, 9rem);
+  --text-mega: clamp(4rem, 0.5rem + 15vw, 16rem);
+
+  /* — Cinematic easing curves — */
+  --ease-film: cubic-bezier(0.16, 1, 0.3, 1);       /* expo-out, the signature */
+  --ease-shutter: cubic-bezier(0.87, 0, 0.13, 1);   /* in-out expo, mechanical */
+  --ease-drift: cubic-bezier(0.33, 1, 0.68, 1);      /* soft settle */
+
+  /* — Motion timing tokens — */
+  --dur-fast: 0.4s;
+  --dur-med: 0.8s;
+  --dur-slow: 1.4s;
+
+  /* — Structure — */
+  --gutter: clamp(1.25rem, 4vw, 5rem);
+  --maxw: 90rem;
+  --radius: 2px;   /* film-precise, near-square corners */
+}
+
+/* — Global reset & base — */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --nav-h: 4.5rem;
+  color-scheme: light;              /* never auto-dark — mandate is stark white */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  border-color: var(--color-line);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: auto;            /* Lenis owns scrolling */
+  background: var(--color-paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  letter-spacing: -0.011em;
+  overflow-x: clip;
+  font-feature-settings: "ss01", "cv01", "cv11";
+}
+
+/* Lenis smooth-scroll wiring */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Typographic primitives */
+.font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.02em; }
+.font-mono { font-family: var(--font-mono); }
+
+h1, h2, h3, h4 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* The "film-metadata" label — mono, tracked-out, used for chrome/captions */
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-ash);
+  font-weight: 500;
+}
+
+/* Selection = a strip of exposed film */
+::selection { background: var(--color-ink); color: var(--color-paper); }
+
+/* Hide native scrollbar (Lenis provides motion) */
+::-webkit-scrollbar { width: 0; height: 0; }
+html { scrollbar-width: none; }
+
+/* Focus ring — accessible but on-brand */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* — Reusable layout container — */
+.shell {
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* — Hairline rules — */
+.rule { border-top: 1px solid var(--color-line); }
+
+/* — A word that "develops" like exposed film: set by JS reveal — */
+.dev-blur { filter: blur(14px); opacity: 0; }
+
+/* — Utility: perspective stage for 3D tilts — */
+.stage { perspective: 1400px; transform-style: preserve-3d; }
+
+/* — prefers-reduced-motion: honor it everywhere — */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
